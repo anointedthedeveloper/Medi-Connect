@@ -3,6 +3,7 @@ package application;
 import java.sql.SQLException;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
+import java.util.*;
 import javafx.application.Platform;
 import javafx.event.ActionEvent;
 import javafx.geometry.*;
@@ -10,13 +11,14 @@ import javafx.scene.Node;
 import javafx.scene.control.*;
 import javafx.scene.layout.*;
 
-// The main menu: a black sidebar on the left, the chosen screen on the right.
+// The main menu: a green sidebar on the left, the chosen screen on the right.
 public class Dashboard extends BorderPane {
 
     ToggleGroup menu = new ToggleGroup();
 
     Dashboard() {
-        VBox side = new VBox(4, UI.label("MediConnect", "brand"), UI.label("Philadelphia Medical Center", "muted"));
+        Label place = UI.label("Philadelphia Medical Center", "muted");
+        VBox side = new VBox(4, UI.brand(30, "brand"), place);
         side.getStyleClass().add("sidebar");
         side.getChildren().add(spacer(18));
 
@@ -36,6 +38,14 @@ public class Dashboard extends BorderPane {
         Label who = UI.label(Main.staffName + "  ·  " + Main.staffId, "muted");
         side.getChildren().addAll(UI.grow(), who, spacer(6), password, logout, exit);
 
+        // Responsive: a slimmer sidebar on narrow windows
+        widthProperty().addListener((o, a, w) -> {
+            boolean wide = w.doubleValue() >= 1100;
+            side.setPrefWidth(wide ? 240 : 212);
+            place.setVisible(wide);
+            place.setManaged(wide);
+        });
+
         setLeft(side);
         open("Home");
     }
@@ -54,37 +64,47 @@ public class Dashboard extends BorderPane {
 
     // Home: today's figures and the latest visits
     Node home() {
-        HBox tiles = new HBox(12);
-        TableView<String[]> recent = UI.table();
-        try {
-            tiles.getChildren().addAll(
-                tile("Doctors", DB.value("SELECT COUNT(*) FROM Doctor")),
-                tile("Patients", DB.value("SELECT COUNT(*) FROM Patient")),
-                tile("Visits today", DB.value("SELECT COUNT(*) FROM PatientDetails WHERE VisitDate = CURDATE()")),
-                tile("Collected this month", UI.money(DB.value(
-                    "SELECT SUM(BillAmount) FROM Bill WHERE YEAR(BillDate) = YEAR(CURDATE()) AND MONTH(BillDate) = MONTH(CURDATE())"))),
-                tile("Unpaid balance", UI.money(DB.value(
-                    "SELECT (SELECT COALESCE(SUM(ConsFees + OtherExpenses), 0) FROM PatientDetails) - (SELECT COALESCE(SUM(BillAmount), 0) FROM Bill)"))));
-            UI.show(recent, DB.query("SELECT v.VisitDate, p.Name AS Patient, d.Name AS Doctor, v.Ailment, v.CheckupVisitNumber AS Visit "
-                    + "FROM PatientDetails v JOIN Patient p ON p.PatientID = v.PatientID JOIN Doctor d ON d.DoctorID = v.DoctorID "
-                    + "ORDER BY v.VisitDate DESC, v.PatientDetailsID DESC LIMIT 10"));
-        } catch (SQLException e) {
-            tiles.getChildren().setAll(UI.label("Could not load figures: " + e.getMessage(), "bad"));
+        String[] captions = {"Doctors", "Patients", "Visits today", "Collected this month", "Unpaid balance"};
+        Label[] values = new Label[captions.length];
+        FlowPane tiles = new FlowPane(12, 12);
+        for (int i = 0; i < captions.length; i++) {
+            values[i] = UI.label("...", "tile-value");
+            VBox t = new VBox(4, UI.label(captions[i], "muted"), values[i]);
+            t.getStyleClass().add("tile");
+            tiles.getChildren().add(t);
         }
+        TableView<String[]> recent = UI.table();
         Label today = UI.label(LocalDate.now().format(DateTimeFormatter.ofPattern("EEEE, d MMMM yyyy")), "muted");
         VBox page = new VBox(18, new VBox(2, UI.label("Welcome, " + Main.staffName, "page-title"), today),
                 tiles, UI.label("Latest visits", "title"), recent);
         VBox.setVgrow(recent, Priority.ALWAYS);
         page.setPadding(new Insets(22, 24, 24, 24));
-        return page;
-    }
 
-    VBox tile(String caption, String value) {
-        VBox t = new VBox(4, UI.label(caption, "muted"), UI.label(value, "tile-value"));
-        t.getStyleClass().add("tile");
-        t.setMaxWidth(Double.MAX_VALUE);
-        HBox.setHgrow(t, Priority.ALWAYS);
-        return t;
+        // Responsive: 5 tiles in a row on wide screens, 3 or 2 per row on smaller ones
+        tiles.widthProperty().addListener((o, a, w) -> {
+            int cols = w.doubleValue() >= 1100 ? 5 : w.doubleValue() >= 560 ? 3 : 2;
+            double each = (w.doubleValue() - 12 * (cols - 1)) / cols - 1;
+            for (Node t : tiles.getChildren()) ((Region) t).setPrefWidth(each);
+        });
+
+        UI.async("Loading figures...", () -> {
+            List<String> v = List.of(
+                DB.value("SELECT COUNT(*) FROM Doctor"),
+                DB.value("SELECT COUNT(*) FROM Patient"),
+                DB.value("SELECT COUNT(*) FROM PatientDetails WHERE VisitDate = CURDATE()"),
+                UI.money(DB.value("SELECT SUM(BillAmount) FROM Bill WHERE YEAR(BillDate) = YEAR(CURDATE()) AND MONTH(BillDate) = MONTH(CURDATE())")),
+                UI.money(DB.value("SELECT (SELECT COALESCE(SUM(ConsFees + OtherExpenses), 0) FROM PatientDetails) - (SELECT COALESCE(SUM(BillAmount), 0) FROM Bill)")));
+            DB.Result r = DB.query("SELECT v.VisitDate, p.Name AS Patient, d.Name AS Doctor, v.Ailment, v.CheckupVisitNumber "
+                    + "FROM PatientDetails v JOIN Patient p ON p.PatientID = v.PatientID JOIN Doctor d ON d.DoctorID = v.DoctorID "
+                    + "ORDER BY v.VisitDate DESC, v.PatientDetailsID DESC LIMIT 10");
+            return new Object[]{v, r};
+        }, res -> {
+            @SuppressWarnings("unchecked")
+            List<String> v = (List<String>) res[0];
+            for (int i = 0; i < values.length; i++) values[i].setText(v.get(i));
+            UI.show(recent, (DB.Result) res[1]);
+        }, e -> tiles.getChildren().setAll(UI.label("Could not load figures: " + e.getMessage(), "bad")));
+        return page;
     }
 
     // Checks the current password, then saves the hash of the new one

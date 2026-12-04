@@ -16,7 +16,12 @@ Staff sign in, then manage doctors, patients, patient visits and bills, and run 
 | 6 | Queries (patients on a date, number of doctors, ...) | `ReportsView`: 7 ready-made reports |
 | 7 | Exit | Sidebar **Exit** (asks to confirm) |
 
-Also included: a search box on every list, column sorting (numbers sort as numbers), clear error messages for every input, and protection against deleting a doctor or patient that visits or bills still use.
+Also included:
+- **Loading spinner:** all database work runs on a background thread, so the window never freezes. A spinner shows if a job takes a moment.
+- **Responsive layout:** forms move under the lists on narrow windows, home tiles reflow, the sidebar slims down, and the login side panel hides on small screens.
+- **Green medical theme** and a placeholder app icon (a white cross on green), drawn in code until the real logo is ready.
+- A search box on every list, column sorting (numbers sort as numbers), and tables that size columns to their content.
+- Clear error messages for every input, and protection against deleting a doctor or patient that visits or bills still use.
 
 ## Tech
 
@@ -57,21 +62,21 @@ IDs follow the guide's `VARCHAR(4)` size and are generated automatically: `D001`
 
 | Class | What it does |
 |---|---|
-| `Main` | Entry point (`extends Application`). Sets up the database, shows the login, starts maximised |
+| `Main` | Entry point (`extends Application`). Shows the login, sets up the database in the background, owns the loading spinner, starts maximised |
 | `DB` | Every database call: connection, `query`, `update`, `insert`, `nextId`, password `hash`. Only `PreparedStatement` is used, so there is no SQL injection |
-| `UI` | Shared helpers: tables, labels, message boxes, money format |
+| `UI` | Shared helpers: background work (`async`), tables, labels, message boxes, money format, the app icon |
 | `LoginView` | Staff sign-in screen |
 | `Dashboard` | Sidebar menu, home page with today's figures, change password, log out, exit |
 | `RecordView` | Reusable add / view / update / delete screen: list, form, validation, search |
 | `DoctorView`, `PatientView`, `VisitView` | Extend `RecordView` and describe their fields. `VisitView` overrides `beforeSave` to number visits |
 | `BillingView` | Balance, bill generation, receipt printing (`PrinterJob`) |
 | `ReportsView` | Ready-made queries shown in a table |
-| `schema.sql`, `sample.sql`, `style.css` | Tables, sample data, black-and-white styling |
+| `schema.sql`, `sample.sql`, `style.css` | Tables, sample data, green-and-white styling |
 
 ## Architecture
 
 The app uses a two-tier design, as in the guide: the JavaFX client talks straight to the MySQL server through JDBC.
 
 ```
-JavaFX screens (LoginView, Dashboard, *View)  →  DB (JDBC, PreparedStatement)  →  MySQL: mediconnect
+JavaFX screens (LoginView, Dashboard, *View)  →  UI.async (background thread)  →  DB (JDBC, PreparedStatement)  →  MySQL: mediconnect
 ```

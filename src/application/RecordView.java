@@ -13,6 +13,7 @@ import javafx.scene.layout.*;
 
 // One reusable screen for a table: the records on the left, a form on the right,
 // with Add, Update, Delete, Clear and a search box. DoctorView, PatientView and VisitView extend it.
+// All database work runs in the background (UI.async) with the loading spinner showing.
 public class RecordView extends BorderPane {
 
     // One input on the form.
@@ -25,17 +26,22 @@ public class RecordView extends BorderPane {
         boolean optional() { return type.endsWith("?") || kind().equals("id") || kind().equals("auto"); }
     }
 
-    String singular, table, prefix, select, key;
+    // What one load from the database brings back: the lookup lists and the records
+    record Loaded(Map<String, List<String>> lookups, DB.Result records) { }
+
+    String title, singular, table, prefix, select, key;
     Field[] fields;
     Map<String, Control> inputs = new LinkedHashMap<>();
     ObservableList<String[]> data = FXCollections.observableArrayList();
     FilteredList<String[]> filtered = new FilteredList<>(data);
     TableView<String[]> list = UI.table();
     String[] columns = {};
+    ScrollPane side;
     Label formTitle = UI.label("", "title"), count = UI.label("", "muted"), message = new Label(" ");
     Button add = new Button("Add"), update = new Button("Update"), delete = new Button("Delete"), clear = new Button("Clear");
 
     RecordView(String title, String singular, String table, String prefix, String select, Field... fields) {
+        this.title = title;
         this.singular = singular;
         this.table = table;
         this.prefix = prefix;
@@ -47,6 +53,7 @@ public class RecordView extends BorderPane {
         TextField search = new TextField();
         search.setPromptText("Search " + title.toLowerCase());
         search.setPrefWidth(280);
+        search.setMinWidth(150);
         search.textProperty().addListener((o, a, text) -> {
             String q = text.trim().toLowerCase();
             filtered.setPredicate(row -> q.isEmpty() || Arrays.stream(row).anyMatch(v -> v != null && v.toLowerCase().contains(q)));
@@ -60,7 +67,7 @@ public class RecordView extends BorderPane {
         SortedList<String[]> sorted = new SortedList<>(filtered);
         sorted.comparatorProperty().bind(list.comparatorProperty());
         list.setItems(sorted);
-        list.setTableMenuButtonVisible(true);
+        list.setTableMenuButtonVisible(true);     // the + in the header shows or hides columns
         list.getSelectionModel().selectedItemProperty().addListener((o, a, row) -> { if (row != null) edit(row); });
 
         // Right: the form
@@ -78,22 +85,42 @@ public class RecordView extends BorderPane {
         clear.setOnAction(e -> { clearForm(); message.setText(" "); });
         HBox buttons = new HBox(6, add, update, delete, clear);
         for (Node b : buttons.getChildren()) HBox.setHgrow(b, Priority.ALWAYS);
-        for (Button b : new Button[]{add, update, delete, clear}) b.setMaxWidth(Double.MAX_VALUE);
+        for (Button b : new Button[]{add, update, delete, clear}) {
+            b.setMaxWidth(Double.MAX_VALUE);
+            b.setMinWidth(Region.USE_PREF_SIZE);
+        }
         message.setWrapText(true);
         form.getChildren().addAll(buttons, message);
         form.getStyleClass().add("form");
-        ScrollPane side = new ScrollPane(form);
+        side = new ScrollPane(form);
         side.setFitToWidth(true);
-        side.setPrefWidth(380);
-        side.setMinWidth(340);
         side.getStyleClass().add("form-scroll");
 
         setTop(top);
         setCenter(list);
         setRight(side);
         BorderPane.setMargin(list, new Insets(0, 16, 16, 24));
-        refresh();
+
+        // Responsive: the form sits on the right on wide windows and moves under the list on narrow ones
+        widthProperty().addListener((o, a, w) -> arrange(w.doubleValue()));
+
         clearForm();
+        refresh(null);
+    }
+
+    void arrange(double width) {
+        boolean narrow = width < 900;
+        if (narrow && getRight() == side) {
+            setRight(null);
+            setBottom(side);
+            BorderPane.setMargin(list, new Insets(0, 16, 12, 16));
+        } else if (!narrow && getBottom() == side) {
+            setBottom(null);
+            setRight(side);
+            BorderPane.setMargin(list, new Insets(0, 16, 16, 24));
+        }
+        side.setPrefWidth(narrow ? width : Math.max(320, Math.min(420, width * 0.3)));
+        side.setPrefHeight(narrow ? Math.max(260, getHeight() * 0.45) : Region.USE_COMPUTED_SIZE);
     }
 
     // ---------- Inputs ----------
@@ -208,18 +235,23 @@ public class RecordView extends BorderPane {
     // ---------- Actions ----------
 
     void save(boolean isNew) {
-        String id = read(inputs.get(key));
-        if (!isNew && id.isEmpty()) {
+        String current = read(inputs.get(key));
+        if (!isNew && current.isEmpty()) {
             fail("Pick a " + singular + " from the list first.");
             return;
         }
+        Map<String, Object> values = new LinkedHashMap<>();
         try {
-            Map<String, Object> values = new LinkedHashMap<>();
             for (Field f : fields) if (!f.column().equals(key)) values.put(f.column(), value(f));
+        } catch (IllegalArgumentException e) {
+            fail(e.getMessage());               // wrong input: nothing is sent to the database
+            return;
+        }
+        UI.async("Saving " + singular + "...", () -> {
             beforeSave(values, isNew);
             List<Object> args = new ArrayList<>(values.values());
+            String id = isNew ? DB.nextId(table, key, prefix) : current;
             if (isNew) {
-                id = DB.nextId(table, key, prefix);
                 args.add(0, id);
                 DB.update("INSERT INTO " + table + " (" + key + ", " + String.join(", ", values.keySet()) + ") VALUES ("
                         + "?, ".repeat(values.size()) + "?)", args.toArray());
@@ -227,61 +259,64 @@ public class RecordView extends BorderPane {
                 args.add(id);
                 DB.update("UPDATE " + table + " SET " + String.join(" = ?, ", values.keySet()) + " = ? WHERE " + key + " = ?", args.toArray());
             }
-            refresh();
+            return id;
+        }, id -> refresh(() -> {
             select(id);
             ok((isNew ? "Added " : "Updated ") + singular + " " + id + ".");
-        } catch (IllegalArgumentException e) {
-            fail(e.getMessage());
-        } catch (SQLException e) {
-            fail("Could not save: " + e.getMessage());
-        }
+        }), e -> fail("Could not save: " + e.getMessage()));
     }
 
     void delete() {
         String id = read(inputs.get(key));
         if (id.isEmpty()) return;
         if (!UI.confirm("Delete " + singular + " " + id + "? This can't be undone.")) return;
-        try {
-            DB.update("DELETE FROM " + table + " WHERE " + key + " = ?", id);
-            refresh();
-            clearForm();
-            ok("Deleted " + singular + " " + id + ".");
-        } catch (SQLIntegrityConstraintViolationException e) {
-            fail("Can't delete " + singular + " " + id + ": visits or bills still use it.");
-        } catch (SQLException e) {
-            fail("Could not delete: " + e.getMessage());
-        }
+        UI.async("Deleting " + singular + "...", () -> DB.update("DELETE FROM " + table + " WHERE " + key + " = ?", id),
+            n -> refresh(() -> {
+                clearForm();
+                ok("Deleted " + singular + " " + id + ".");
+            }),
+            e -> fail(e instanceof SQLIntegrityConstraintViolationException
+                    ? "Can't delete " + singular + " " + id + ": visits or bills still use it."
+                    : "Could not delete: " + e.getMessage()));
     }
 
-    // A screen can override this to add or change values just before they are saved
+    // A screen can override this to add or change values just before they are saved (runs in the background)
     void beforeSave(Map<String, Object> values, boolean isNew) throws SQLException { }
 
-    // Reloads the records (and the lists of any lookup fields) from the database
-    void refresh() {
-        try {
+    // Reloads the records (and the lists of any lookup fields), then runs after (if given)
+    void refresh(Runnable after) {
+        UI.async("Loading " + title.toLowerCase() + "...", () -> {
+            Map<String, List<String>> lookups = new HashMap<>();
             for (Field f : fields) {
                 if (!f.kind().equals("lookup")) continue;
-                @SuppressWarnings("unchecked")
-                ComboBox<String> box = (ComboBox<String>) inputs.get(f.column());
                 List<String> items = new ArrayList<>();
                 for (String[] r : DB.query(f.options()[0]).rows()) items.add(r[0] + " - " + r[1]);
-                box.getItems().setAll(items);
+                lookups.put(f.column(), items);
             }
-            DB.Result r = DB.query(select);
+            return new Loaded(lookups, DB.query(select));
+        }, loaded -> {
+            loaded.lookups().forEach((column, items) -> {
+                @SuppressWarnings("unchecked")
+                ComboBox<String> box = (ComboBox<String>) inputs.get(column);
+                String keep = box.getValue();
+                box.getItems().setAll(items);
+                box.setValue(keep);
+            });
+            DB.Result r = loaded.records();
             if (!Arrays.equals(columns, r.columns())) {
                 columns = r.columns();
                 UI.columns(list, columns);
-                // Hide raw IDs of lookups (their names are shown) and long text. The + menu in the header shows them again.
+                // Hide raw IDs of lookups (their names are shown) and long text. The + in the header shows them again.
                 for (Field f : fields) {
                     int i = Arrays.asList(columns).indexOf(f.column());
                     if (i >= 0 && (f.kind().equals("lookup") || f.kind().equals("area"))) list.getColumns().get(i).setVisible(false);
                 }
             }
             data.setAll(r.rows());
+            UI.fit(list);
             showCount();
-        } catch (SQLException e) {
-            fail("Could not load records: " + e.getMessage());
-        }
+            if (after != null) after.run();
+        }, e -> fail("Could not load records: " + e.getMessage()));
     }
 
     // Fills the form from a row of the list

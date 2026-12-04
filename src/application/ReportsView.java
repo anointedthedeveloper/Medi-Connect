@@ -1,6 +1,5 @@
 package application;
 
-import java.sql.SQLException;
 import java.time.LocalDate;
 import java.util.*;
 import javafx.geometry.*;
@@ -16,11 +15,11 @@ public class ReportsView extends BorderPane {
 
     List<Report> reports = List.of(
         new Report("Patients who visited on a date", "date",
-            "SELECT p.PatientID, p.Name AS Patient, d.Name AS Doctor, v.Ailment, v.CheckupVisitNumber AS Visit "
+            "SELECT p.PatientID, p.Name AS Patient, d.Name AS Doctor, v.Ailment, v.CheckupVisitNumber "
             + "FROM PatientDetails v JOIN Patient p ON p.PatientID = v.PatientID JOIN Doctor d ON d.DoctorID = v.DoctorID "
             + "WHERE v.VisitDate = ? ORDER BY p.Name"),
         new Report("Patient history", "patient",
-            "SELECT v.VisitDate, d.Name AS Doctor, v.Ailment, v.Description, v.CheckupVisitNumber AS Visit, v.ConsFees, v.OtherExpenses "
+            "SELECT v.VisitDate, d.Name AS Doctor, v.Ailment, v.Description, v.CheckupVisitNumber, v.ConsFees, v.OtherExpenses "
             + "FROM PatientDetails v JOIN Doctor d ON d.DoctorID = v.DoctorID WHERE v.PatientID = ? ORDER BY v.VisitDate DESC"),
         new Report("Hospital totals", "",
             "SELECT (SELECT COUNT(*) FROM Doctor) AS Doctors, (SELECT COUNT(*) FROM Patient) AS Patients, "
@@ -44,7 +43,7 @@ public class ReportsView extends BorderPane {
     ListView<String> menu = new ListView<>();
     DatePicker day = new DatePicker(LocalDate.now()), from = new DatePicker(LocalDate.now().withDayOfMonth(1)), to = new DatePicker(LocalDate.now());
     ComboBox<String> patient = new ComboBox<>();
-    HBox inputs = new HBox(10);
+    FlowPane inputs = new FlowPane(10, 10);
     TableView<String[]> table = UI.table();
     Label title = UI.label("", "title"), summary = UI.label(" ", "muted");
 
@@ -53,27 +52,30 @@ public class ReportsView extends BorderPane {
         top.getStyleClass().add("page-head");
 
         for (Report r : reports) menu.getItems().add(r.name());
-        menu.setPrefWidth(270);
         menu.getSelectionModel().selectedIndexProperty().addListener((o, a, i) -> choose());
         BorderPane.setMargin(menu, new Insets(0, 0, 16, 24));
 
         for (DatePicker d : new DatePicker[]{day, from, to}) d.valueProperty().addListener((o, a, v) -> run());
         patient.valueProperty().addListener((o, a, v) -> run());
         patient.setPrefWidth(280);
-        try {
-            for (String[] r : DB.query("SELECT PatientID, Name FROM Patient ORDER BY Name").rows()) patient.getItems().add(r[0] + " - " + r[1]);
-        } catch (SQLException e) {
-            summary.setText("Could not load patients: " + e.getMessage());
-        }
         inputs.setAlignment(Pos.BOTTOM_LEFT);
 
         VBox right = new VBox(12, title, inputs, table, summary);
         VBox.setVgrow(table, Priority.ALWAYS);
         BorderPane.setMargin(right, new Insets(0, 24, 16, 16));
 
+        // Responsive: a narrower report list on small windows
+        widthProperty().addListener((o, a, w) -> menu.setPrefWidth(w.doubleValue() < 900 ? 200 : 270));
+
         setTop(top);
         setLeft(menu);
         setCenter(right);
+
+        UI.async("Loading patients...", () -> {
+            List<String> names = new ArrayList<>();
+            for (String[] r : DB.query("SELECT PatientID, Name FROM Patient ORDER BY Name").rows()) names.add(r[0] + " - " + r[1]);
+            return names;
+        }, names -> patient.getItems().setAll(names), e -> summary.setText("Could not load patients: " + e.getMessage()));
         menu.getSelectionModel().select(0);
     }
 
@@ -112,13 +114,11 @@ public class ReportsView extends BorderPane {
             summary.setText("The From date must be on or before the To date.");
             return;
         }
-        try {
-            DB.Result res = DB.query(r.sql(), args);
+        UI.async("Running the report...", () -> DB.query(r.sql(), args), res -> {
+            if (current() != r) return;          // another report was picked meanwhile
             UI.show(table, res);
             int n = res.rows().size();
             summary.setText(n + (n == 1 ? " result" : " results"));
-        } catch (SQLException e) {
-            summary.setText("Could not run the report: " + e.getMessage());
-        }
+        }, e -> summary.setText("Could not run the report: " + e.getMessage()));
     }
 }

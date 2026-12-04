@@ -1,6 +1,5 @@
 package application;
 
-import java.sql.SQLException;
 import javafx.animation.*;
 import javafx.application.Platform;
 import javafx.geometry.*;
@@ -19,16 +18,14 @@ public class LoginView extends HBox {
     int failed;
 
     LoginView() {
-        // Left: black panel with the name
+        // Left: green panel with the name (hidden on narrow windows)
         Label tag = UI.label("PHILADELPHIA MEDICAL CENTER", "muted");
-        Label hero = UI.label("MediConnect", "hero");
         Label about = UI.label("Doctors, patients, visits and billing\nin one place.", "muted");
         about.setLineSpacing(6);
-        VBox side = new VBox(18, tag, hero, about);
+        VBox side = new VBox(18, tag, UI.brand(56, "hero"), about);
         side.getStyleClass().add("side");
         side.setAlignment(Pos.CENTER_LEFT);
         side.setPadding(new Insets(60));
-        side.setPrefWidth(520);
 
         // Right: the form
         id.setPromptText("e.g. S001");
@@ -40,14 +37,26 @@ public class LoginView extends HBox {
         message.setWrapText(true);
         message.getStyleClass().add("bad");
 
-        VBox form = new VBox(12, UI.label("Staff sign in", "page-title"), UI.field("Staff ID", id),
+        HBox smallBrand = UI.brand(34, "brand-dark");     // shown above the form when the side panel is hidden
+        VBox form = new VBox(12, smallBrand, UI.label("Staff sign in", "page-title"), UI.field("Staff ID", id),
                 UI.field("Password", password), signIn, message);
         form.setMaxWidth(360);
         form.setAlignment(Pos.CENTER_LEFT);
         StackPane right = new StackPane(form);
+        right.setPadding(new Insets(24));
         HBox.setHgrow(right, Priority.ALWAYS);
 
         getChildren().addAll(side, right);
+
+        // Responsive: the side panel takes 40% of the width, and disappears below 900 px
+        widthProperty().addListener((o, a, w) -> {
+            boolean wide = w.doubleValue() >= 900;
+            side.setVisible(wide);
+            side.setManaged(wide);
+            smallBrand.setVisible(!wide);
+            smallBrand.setManaged(!wide);
+            side.setPrefWidth(Math.min(600, w.doubleValue() * 0.4));
+        });
         Platform.runLater(id::requestFocus);
     }
 
@@ -61,21 +70,20 @@ public class LoginView extends HBox {
             message.setText("A staff ID is one letter and three digits, like S001.");
             return;
         }
-        try {
-            String name = DB.value("SELECT StaffName FROM Staff WHERE StaffID = ? AND Password = ?", user, DB.hash(user, pw));
-            if (name != null) {
-                Main.staffId = user;
-                Main.staffName = name;
-                Main.show(new Dashboard());
-                return;
-            }
-            failed++;
-            password.clear();
-            if (failed >= 3) lock();
-            else message.setText("Wrong staff ID or password. " + (3 - failed) + (failed == 2 ? " try" : " tries") + " left.");
-        } catch (SQLException e) {
-            message.setText("Can't reach the database. Is MySQL running in XAMPP?");
-        }
+        UI.async("Signing in...", () -> DB.value("SELECT StaffName FROM Staff WHERE StaffID = ? AND Password = ?", user, DB.hash(user, pw)),
+            name -> {
+                if (name != null) {
+                    Main.staffId = user;
+                    Main.staffName = name;
+                    Main.show(new Dashboard());
+                    return;
+                }
+                failed++;
+                password.clear();
+                if (failed >= 3) lock();
+                else message.setText("Wrong staff ID or password. " + (3 - failed) + (failed == 2 ? " try" : " tries") + " left.");
+            },
+            e -> message.setText("Can't reach the database. Is MySQL running in XAMPP?"));
     }
 
     // Too many wrong passwords: wait 30 seconds
