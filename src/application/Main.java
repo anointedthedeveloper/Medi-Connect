@@ -22,6 +22,7 @@ public class Main extends Application {
     static StackPane loader;
     static Label loaderText = new Label(), pageTitle = UI.label("", "bar-title");
     static HBox user = new HBox(8), rail = new HBox(), brand;
+    static HeaderBar bar;
     static Button menu = new Button();            // the three-line button that folds the sidebar
     static Button mode = new Button();            // sun / moon: light or dark theme
     static Runnable onMenu;                       // set by the dashboard
@@ -55,12 +56,13 @@ public class Main extends Application {
         HBox right = new HBox(10, mode, user);
         right.setAlignment(Pos.CENTER_RIGHT);
         user.setAlignment(Pos.CENTER_RIGHT);
-        HeaderBar bar = new HeaderBar(rail, pageTitle, right);
+        bar = new HeaderBar(rail, pageTitle, right);
         HeaderBar.setAlignment(pageTitle, Pos.CENTER_LEFT);
         HeaderBar.setMargin(pageTitle, new Insets(0, 0, 0, 28));
         HeaderBar.setMargin(right, new Insets(0, 14, 0, 0));
         bar.getStyleClass().add("title-bar");
         bar.setPrefHeight(44);
+        bar.setMaxHeight(44);
 
         // Loading spinner. It blocks clicks at once but only becomes visible if the job takes a moment.
         ProgressIndicator spinner = new ProgressIndicator();
@@ -74,10 +76,14 @@ public class Main extends Application {
         loader.setVisible(false);
         fadeIn.setOnFinished(e -> loader.setOpacity(1));
 
+        // The title bar floats over the top of the screen. After sign-in the screen starts below it;
+        // on the login screen the photo and the form run up under a see-through bar.
         content.getChildren().addAll(new LoginView(), loader);
-        root.setTop(bar);
-        root.setCenter(content);
+        StackPane frame = new StackPane(content, bar);
+        StackPane.setAlignment(bar, Pos.TOP_CENTER);
+        root.setCenter(frame);
         UI.theme(root);
+        show(screen());
 
         Scene scene = new Scene(root, 1280, 800);
         var css = Main.class.getResource("style.css");   // skipped if not found
@@ -87,9 +93,16 @@ public class Main extends Application {
         window.setScene(scene);
         window.setMinWidth(780);
         window.setMinHeight(560);
+        // Open maximised. The size is also set to the whole screen first, in case Windows ignores
+        // the maximise request for a window with a custom title bar.
+        Rectangle2D area = Screen.getPrimary().getVisualBounds();
+        window.setX(area.getMinX());
+        window.setY(area.getMinY());
+        window.setWidth(area.getWidth());
+        window.setHeight(area.getHeight());
         window.setMaximized(true);
         window.show();
-        Platform.runLater(() -> window.setMaximized(true));   // make sure it opens maximised
+        Platform.runLater(() -> window.setMaximized(true));
         connect();
     }
 
@@ -114,6 +127,10 @@ public class Main extends Application {
         content.getChildren().set(0, screen);
         boolean login = screen instanceof LoginView;
         menu.setVisible(!login);
+        StackPane.setMargin(content, login ? Insets.EMPTY : new Insets(44, 0, 0, 0));
+        root.getStyleClass().remove("login");
+        if (login) root.getStyleClass().add("login");
+        windowButtons();
         if (login) {
             setPage("");
             user.getChildren().clear();
@@ -130,6 +147,12 @@ public class Main extends Application {
     // Title bar: the open page's name, and who is signed in
     static void setPage(String name) {
         pageTitle.setText(name);
+    }
+
+    // Windows' own minimise / maximise / close buttons: dark ones over the white login form, white ones on teal
+    static void windowButtons() {
+        boolean onWhite = root.getStyleClass().contains("login") && !UI.dark();
+        HeaderBar.setSystemColorScheme(stage, onWhite ? ColorScheme.LIGHT : ColorScheme.DARK);
     }
 
     static void themeButton() {

@@ -5,6 +5,7 @@ import javafx.animation.*;
 import javafx.application.Platform;
 import javafx.geometry.*;
 import javafx.scene.Node;
+import javafx.scene.image.*;
 import javafx.scene.input.*;
 import javafx.scene.control.*;
 import javafx.scene.layout.*;
@@ -73,19 +74,26 @@ public class LoginView extends HBox {
         options.setAlignment(Pos.CENTER_LEFT);
 
         HBox smallBrand = UI.brand(34, "brand-dark");     // shown above the form when the slideshow is hidden
-        VBox form = new VBox(16,
-                smallBrand,
-                new VBox(6, UI.label("Sign in", "login-title"), UI.label("Use your staff ID and password to continue.", "muted")),
+        Label subtitle = UI.label("Sign in with your staff ID to open MediConnect.", "login-subtitle");
+        subtitle.setWrapText(true);
+        VBox heading = new VBox(8, UI.label("Welcome back", "login-title"), subtitle);
+        VBox fields = new VBox(18,
                 UI.field("Staff ID", UI.withIcon(id, "person")),
-                new VBox(5, UI.label("Password", "caption"), passwordBox, caps),
-                options, message, signIn);
-        form.setMaxWidth(380);
+                new VBox(6, UI.label("Password", "caption"), passwordBox, caps),
+                options);
+        HBox note = new HBox(10, UI.icon("shield", 16), wrapped("Accounts are created by an administrator. "
+                + "Your password is never stored on this computer."));
+        note.getStyleClass().add("login-note");
+        note.setAlignment(Pos.TOP_LEFT);
+        VBox form = new VBox(28, smallBrand, heading, fields, new VBox(14, message, signIn), note);
+        form.getStyleClass().add("login-box");
+        form.setMaxWidth(400);
         form.setAlignment(Pos.CENTER_LEFT);
 
-        Label footer = UI.label("Philadelphia Medical Center  ·  MediConnect 1.0", "muted");
+        Label footer = UI.label("© Philadelphia Medical Center  ·  MediConnect 1.0", "login-footer");
         VBox right = new VBox(UI.grow(), form, UI.grow(), footer);
         right.setAlignment(Pos.CENTER);
-        right.setPadding(new Insets(32));
+        right.setPadding(new Insets(72, 40, 28, 40));     // the top clears the title bar, which floats over this screen
         right.getStyleClass().add("login-form");
         HBox.setHgrow(right, Priority.ALWAYS);
 
@@ -96,9 +104,16 @@ public class LoginView extends HBox {
             boolean wide = w.doubleValue() >= 960;
             show(slides, wide);
             show(smallBrand, !wide);
+            if (Main.brand != null) Main.brand.setVisible(wide);     // the title bar's white brand needs the photo behind it
             slides.setPrefWidth(w.doubleValue() * 0.5);
         });
         Platform.runLater(() -> (id.getText().isEmpty() ? id : password).requestFocus());
+    }
+
+    static Label wrapped(String text) {
+        Label l = UI.label(text, "muted");
+        l.setWrapText(true);
+        return l;
     }
 
     void checkCaps() {
@@ -165,17 +180,17 @@ public class LoginView extends HBox {
     // If a photo is missing, the slide shows a small preview card on plain navy instead.
     static class Slideshow extends StackPane {
 
-        record Slide(String title, String text, String photo, Node art) { }
+        record Slide(String title, String text, String photo, double focus, Node art) { }   // focus: 0 = keep the left of the photo in view, 1 = the right
 
         List<Slide> slides = List.of(
             new Slide("Every patient, one record.",
-                "Registration, medical history and follow-up visits, kept together and easy to find.", "1.jpg", patientCard()),
+                "Registration, medical history and follow-up visits, kept together and easy to find.", "1.jpg", 0.68, patientCard()),
             new Slide("Visits without the paperwork.",
-                "Doctor, diagnosis and charges recorded in seconds. Follow-ups are numbered for you.", "2.jpg", visitCard()),
+                "Doctor, diagnosis and charges recorded in seconds. Follow-ups are numbered for you.", "2.jpg", 0.35, visitCard()),
             new Slide("Billing that adds up.",
-                "Balances worked out from every visit, part payments allowed, receipts ready to print.", "3.jpg", billCard()),
+                "Balances worked out from every visit, part payments allowed, receipts ready to print.", "3.jpg", 0.62, billCard()),
             new Slide("Private by design.",
-                "Passwords are stored as hashes, sign-in locks after repeated failures, and each role sees only what it needs.", "4.jpg", securityCard()));
+                "Passwords are stored as hashes, sign-in locks after repeated failures, and each role sees only what it needs.", "4.jpg", 0.5, securityCard()));
 
         StackPane photos = new StackPane(), holder = new StackPane();
         Region above = new Region(), below = new Region();     // equal space above and below keeps the slide centred
@@ -199,18 +214,14 @@ public class LoginView extends HBox {
                 dots.getChildren().add(d);
             }
 
-            Label top = UI.label("PHILADELPHIA MEDICAL CENTER", "slide-tag");
-            // One centred column: place name, slide, dots. Without photos the slide sits in the middle;
-            // with a photo the text drops to the bottom, over the darker part of the picture.
+            // The text and dots sit at the bottom left, over the darker part of the photo.
+            // Without photos the slide (with its preview card) sits in the middle instead.
             below.setMinHeight(0);
-            VBox body = new VBox(above, top, holder, dots, below);
-            body.setSpacing(30);
-            body.setPadding(new Insets(40, 48, 44, 48));
-            body.setMaxWidth(620);
+            VBox body = new VBox(above, holder, dots, below);
+            body.setSpacing(28);
+            body.setPadding(new Insets(84, 64, 56, 64));     // the top clears the title bar
             holder.setAlignment(Pos.BOTTOM_LEFT);
-            StackPane column = new StackPane(body);
-            StackPane.setAlignment(body, Pos.CENTER);
-            getChildren().addAll(photos, scrim, column);
+            getChildren().addAll(photos, scrim, body);
             var clip = new javafx.scene.shape.Rectangle();
             clip.widthProperty().bind(widthProperty());
             clip.heightProperty().bind(heightProperty());
@@ -233,7 +244,7 @@ public class LoginView extends HBox {
             Label title = UI.label(s.title(), "slide-title"), text = UI.label(s.text(), "slide-text");
             title.setWrapText(true);
             text.setWrapText(true);
-            VBox view = new VBox(10, title, text);
+            VBox view = new VBox(12, UI.label("PHILADELPHIA MEDICAL CENTER", "slide-tag"), title, text);
             if (url == null) view.getChildren().add(0, new VBox(s.art(), spacer(28)));   // no photo: show the preview card
             view.setMaxWidth(560);
             pseudoClassStateChanged(javafx.css.PseudoClass.getPseudoClass("photo"), url != null);
@@ -241,9 +252,7 @@ public class LoginView extends HBox {
             VBox.setVgrow(above, Priority.ALWAYS);
             holder.setMinHeight(0);
 
-            Region photo = new Region();
-            if (url != null) photo.setStyle("-fx-background-image: url(\"" + url.toExternalForm() + "\"); "
-                    + "-fx-background-size: cover; -fx-background-position: center center; -fx-background-repeat: no-repeat;");
+            Region photo = url == null ? new Region() : new Photo(new Image(url.toExternalForm()), s.focus());
 
             // A calm cross-fade: the new slide fades in over the old one
             fadeIn(photos, photo, 700);
@@ -256,7 +265,30 @@ public class LoginView extends HBox {
             }
         }
 
-        static Region spacer(double h) {
+        // A photo that fills its area like a cover, cropping the sides; focus picks which part stays in view
+        static class Photo extends Region {
+            ImageView view;
+            double focus;
+
+            Photo(Image image, double focus) {
+                view = new ImageView(image);
+                view.setSmooth(true);
+                this.focus = focus;
+                getChildren().add(view);
+            }
+
+            @Override
+            protected void layoutChildren() {
+                Image i = view.getImage();
+                double scale = Math.max(getWidth() / i.getWidth(), getHeight() / i.getHeight());
+                double w = i.getWidth() * scale, h = i.getHeight() * scale;
+                view.setFitWidth(w);
+                view.setFitHeight(h);
+                view.relocate((getWidth() - w) * focus, (getHeight() - h) / 2);
+            }
+        }
+
+                static Region spacer(double h) {
             Region r = new Region();
             r.setMinHeight(h);
             return r;

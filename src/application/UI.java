@@ -31,6 +31,7 @@ public class UI {
         prefs.putBoolean("dark", on);
         theme(Main.root);
         Main.themeButton();
+        Main.windowButtons();
     }
 
     static void theme(Parent root) {

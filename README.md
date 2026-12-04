@@ -19,7 +19,7 @@ Staff sign in, then manage doctors, patients, patient visits and bills, and run 
 The guide's sample acceptance criteria are covered too: an administrator account (`S001`) is created on first start, the administrator can create more staff accounts on the **Staff** page, and patients can be added, deleted, modified, listed and searched.
 
 Also included:
-- **Login slideshow:** the sign-in screen shows four slides about the app with photos from `src/application/slides` (1.jpg to 4.jpg). They cross-fade every 6 seconds and pause under the mouse. A slide with no photo shows a small preview card instead.
+- **Login slideshow:** the sign-in screen shows four slides about the app with photos from `src/application/slides` (1.jpg to 4.jpg). They cross-fade every 6 seconds and pause under the mouse. A slide with no photo shows a small preview card instead. The photos are free stock photos from [Unsplash](https://unsplash.com/license).
 - **Sign-in extras:** *Remember my staff ID* (only the ID is kept on this computer, never the password), a Caps Lock warning, and *Forgot password?* help.
 - **Roles:** every staff account has a role. Administrator: everything. Doctor: patients, visits, reports. Nurse: patients, visits. Receptionist: doctors, patients, visits, billing. Accountant: billing, reports. The sidebar only shows what the role can open.
 - **Settings page:** profile, change password, light or dark theme, *Reduce motion*, and *Remember my staff ID*.

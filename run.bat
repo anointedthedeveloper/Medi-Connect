@@ -8,4 +8,5 @@ if exist out rmdir /s /q out
 "%JDK%\javac" -d out --module-path "%FX%" --add-modules javafx.controls -cp "%CP%" src\application\*.java || goto :eof
 copy /y src\application\*.css out\application\ >nul
 copy /y src\application\*.sql out\application\ >nul
+if exist src\application\slides xcopy /e /i /y /q src\application\slides out\application\slides >nul
 "%JDK%\java" --module-path "%FX%" --add-modules javafx.controls --enable-native-access=javafx.graphics -cp "%CP%" application.Main

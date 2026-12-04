@@ -227,13 +227,24 @@
 
 /* ---------- Login ---------- */
 .login-form { -fx-background-color: -c-surface; }
-.login-title { -fx-font-size: 26px; -fx-font-weight: bold; -fx-text-fill: -c-text; }
+.login-title { -fx-font-size: 30px; -fx-font-weight: bold; -fx-text-fill: -c-text; }
+.login-subtitle { -fx-font-size: 14px; -fx-text-fill: -c-text-2; }
+.login-box .text-field, .login-box .password-field { -fx-pref-height: 44; -fx-font-size: 13.5px; }
+.login-box .caption { -fx-font-size: 12.5px; -fx-text-fill: -c-text; }
+.login-box .big-button { -fx-pref-height: 46; -fx-font-size: 14px; }
+.login-note { -fx-padding: 18 0 0 0; -fx-border-color: -c-border transparent transparent transparent; }
+.login-note .icon { -fx-background-color: -c-primary; }
+.login-footer { -fx-font-size: 12px; -fx-text-fill: -c-text-3; }
+/* The title bar on the login screen: see-through, over the photo on the left and the form on the right */
+.root.login .title-bar { -fx-background-color: transparent; }
+.root.login .button.bar-button .icon { -fx-background-color: -c-text-2; }
+.root.login .button.bar-button:hover { -fx-background-color: -c-primary-soft; }
 .brand-dark { -fx-font-size: 18px; -fx-font-weight: bold; -fx-text-fill: -c-text; }
 .slideshow { -fx-background-color: linear-gradient(to bottom, #237d84, #22b8cc); }
 .scrim { -fx-background-color: transparent; }
-.slideshow:photo .scrim { -fx-background-color: linear-gradient(to bottom, #0e3a4080 0%, #0e3a4000 30%, #0e3a4000 45%, #0b2e33e6 100%); }
+.slideshow:photo .scrim { -fx-background-color: linear-gradient(to bottom, #0b2f348c 0%, #0b2f3426 22%, #0b2f3433 45%, #0a2c31c7 72%, #072328f2 100%); }
 .slide-tag { -fx-text-fill: #e4f6f8; -fx-font-size: 11.5px; -fx-font-weight: bold; }
-.slide-title { -fx-text-fill: white; -fx-font-size: 28px; -fx-font-weight: bold; }
+.slide-title { -fx-text-fill: white; -fx-font-size: 32px; -fx-font-weight: bold; }
 .slide-text { -fx-text-fill: #effafb; -fx-font-size: 14.5px; }
 .dot {
     -fx-background-color: #ffffff59; -fx-border-color: transparent; -fx-background-radius: 6; -fx-padding: 0;
