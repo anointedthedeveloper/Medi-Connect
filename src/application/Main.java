@@ -15,7 +15,7 @@ import javafx.util.Duration;
 public class Main extends Application {
 
     static Stage stage;                          // the one window, shared by every screen
-    static String staffId, staffName;            // who is signed in
+    static String staffId, staffName, staffRole; // who is signed in
 
     static BorderPane root = new BorderPane();   // top: title bar, centre: content
     static StackPane content = new StackPane();  // layer 0: the current screen, layer 1: the loading spinner
@@ -23,6 +23,7 @@ public class Main extends Application {
     static Label loaderText = new Label(), pageTitle = UI.label("", "bar-title");
     static HBox user = new HBox(8), rail = new HBox(), brand;
     static Button menu = new Button();            // the three-line button that folds the sidebar
+    static Button mode = new Button();            // sun / moon: light or dark theme
     static Runnable onMenu;                       // set by the dashboard
     static int busy;                             // how many background jobs are running
     static PauseTransition fadeIn = new PauseTransition(Duration.millis(180));
@@ -48,11 +49,16 @@ public class Main extends Application {
         rail.setPadding(new Insets(0, 0, 0, 12));
         rail.setMinWidth(Region.USE_PREF_SIZE);
         rail.setPrefWidth(240);
+        mode.getStyleClass().add("bar-button");
+        mode.setOnAction(e -> UI.setDark(!UI.dark()));
+        themeButton();
+        HBox right = new HBox(10, mode, user);
+        right.setAlignment(Pos.CENTER_RIGHT);
         user.setAlignment(Pos.CENTER_RIGHT);
-        HeaderBar bar = new HeaderBar(rail, pageTitle, user);
+        HeaderBar bar = new HeaderBar(rail, pageTitle, right);
         HeaderBar.setAlignment(pageTitle, Pos.CENTER_LEFT);
         HeaderBar.setMargin(pageTitle, new Insets(0, 0, 0, 28));
-        HeaderBar.setMargin(user, new Insets(0, 14, 0, 0));
+        HeaderBar.setMargin(right, new Insets(0, 14, 0, 0));
         bar.getStyleClass().add("title-bar");
         bar.setPrefHeight(44);
 
@@ -71,6 +77,7 @@ public class Main extends Application {
         content.getChildren().addAll(new LoginView(), loader);
         root.setTop(bar);
         root.setCenter(content);
+        UI.theme(root);
 
         Scene scene = new Scene(root, 1280, 800);
         var css = Main.class.getResource("style.css");   // skipped if not found
@@ -125,8 +132,13 @@ public class Main extends Application {
         pageTitle.setText(name);
     }
 
+    static void themeButton() {
+        mode.setGraphic(UI.icon(UI.dark() ? "sun" : "moon", 17));
+        mode.setTooltip(new Tooltip(UI.dark() ? "Switch to light mode" : "Switch to dark mode"));
+    }
+
     static void setUser(String name, String id) {
-        VBox text = new VBox(0, UI.label(name, "bar-user"), UI.label("Staff " + id, "bar-sub"));
+        VBox text = new VBox(0, UI.label(name, "bar-user"), UI.label(staffRole + "  ·  " + id, "bar-sub"));
         text.setAlignment(Pos.CENTER_RIGHT);
         user.getChildren().setAll(text, UI.avatar(name, 30));
     }

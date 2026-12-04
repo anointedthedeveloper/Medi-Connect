@@ -1,24 +1,32 @@
 package application;
 
-import java.sql.SQLException;
 import java.time.*;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
 import javafx.animation.*;
 import javafx.application.Platform;
-import javafx.event.ActionEvent;
 import javafx.geometry.*;
 import javafx.scene.Node;
 import javafx.scene.control.*;
 import javafx.scene.layout.*;
 import javafx.util.Duration;
 
-// After login: a navy sidebar menu on the left (it folds to icons), the chosen page on the right.
+// After login: the sidebar menu on the left (it folds to icons), the chosen page on the right.
+// Each role only sees the pages it needs.
 public class Dashboard extends BorderPane {
 
     ToggleGroup menu = new ToggleGroup();
     String[][] pages = {{"Home", "home"}, {"Doctors", "doctor"}, {"Patients", "patients"},
                         {"Visits", "visits"}, {"Billing", "billing"}, {"Reports", "reports"}, {"Staff", "staff"}};
+
+    // Which pages each role can open (Home and Settings are open to everyone)
+    static final Map<String, List<String>> ACCESS = Map.of(
+        "Administrator", List.of("Doctors", "Patients", "Visits", "Billing", "Reports", "Staff"),
+        "Doctor",        List.of("Patients", "Visits", "Reports"),
+        "Nurse",         List.of("Patients", "Visits"),
+        "Receptionist",  List.of("Doctors", "Patients", "Visits", "Billing"),
+        "Accountant",    List.of("Billing", "Reports"));
+    static final List<String> ROLES = List.of("Administrator", "Doctor", "Nurse", "Receptionist", "Accountant");
     static boolean folded;                     // sidebar folded to icons (kept until the app closes)
     VBox side = new VBox(4);
     List<Labeled> items = new ArrayList<>();   // every sidebar button, to hide their text when folded
@@ -31,20 +39,20 @@ public class Dashboard extends BorderPane {
         side.getStyleClass().add("sidebar");
         side.getChildren().add(caption("MENU"));
         for (String[] p : pages) {
-            if (p[0].equals("Staff") && !admin()) continue;     // only the administrator manages staff accounts
+            if (!allowed(p[0])) continue;
             ToggleButton b = new ToggleButton(p[0], UI.icon(p[1], 18));
             b.setToggleGroup(menu);
             b.setOnAction(e -> open(p[0]));   // open() also keeps this button highlighted
             side.getChildren().add(item(b));
         }
 
-        Button password = item(new Button("Change password", UI.icon("lock", 18))),
+        Button settings = item(new Button("Settings", UI.icon("settings", 18))),
                logout = item(new Button("Log out", UI.icon("logout", 18))),
                exit = item(new Button("Exit", UI.icon("power", 18)));
-        password.setOnAction(e -> changePassword());
+        settings.setOnAction(e -> open("Settings"));
         logout.setOnAction(e -> Main.show(new LoginView()));
         exit.setOnAction(e -> { if (UI.confirm("Exit MediConnect?")) Platform.exit(); });
-        side.getChildren().addAll(UI.grow(), caption("ACCOUNT"), password, logout, exit);
+        side.getChildren().addAll(UI.grow(), caption("ACCOUNT"), settings, logout, exit);
 
         // The menu button in the title bar folds the sidebar to icons and opens it again
         Main.onMenu = () -> { folded = !folded; fold(true); };
@@ -55,7 +63,11 @@ public class Dashboard extends BorderPane {
     }
 
     static boolean admin() {
-        return "S001".equals(Main.staffId);
+        return "Administrator".equals(Main.staffRole);
+    }
+
+    static boolean allowed(String page) {
+        return page.equals("Home") || page.equals("Settings") || ACCESS.getOrDefault(Main.staffRole, List.of()).contains(page);
     }
 
     Label caption(String text) {
@@ -82,7 +94,7 @@ public class Dashboard extends BorderPane {
         side.pseudoClassStateChanged(javafx.css.PseudoClass.getPseudoClass("folded"), folded);
         Main.setRail(width);
         if (slide != null) slide.stop();
-        if (!animate) {
+        if (!animate || UI.calm()) {
             side.setMinWidth(width);
             side.setPrefWidth(width);
             side.setMaxWidth(width);
@@ -96,6 +108,8 @@ public class Dashboard extends BorderPane {
     }
 
     void open(String name) {
+        if (!allowed(name)) name = "Home";
+        for (Toggle t : menu.getToggles()) ((ToggleButton) t).setSelected(false);
         for (Toggle t : menu.getToggles()) if (((ToggleButton) t).getText().equals(name)) t.setSelected(true);
         Main.setPage(name);
         Node page = switch (name) {
@@ -105,6 +119,7 @@ public class Dashboard extends BorderPane {
             case "Billing" -> new BillingView();
             case "Reports" -> new ReportsView();
             case "Staff" -> new StaffView();
+            case "Settings" -> new SettingsView();
             default -> home();
         };
         page.getStyleClass().add("page");
@@ -121,6 +136,10 @@ public class Dashboard extends BorderPane {
         newPatient.setOnAction(e -> open("Patients"));
         newVisit.setOnAction(e -> open("Visits"));
         newBill.setOnAction(e -> open("Billing"));
+        newPatient.setVisible(allowed("Patients"));
+        newVisit.setVisible(allowed("Visits"));
+        newBill.setVisible(allowed("Billing"));
+        for (Button b : new Button[]{newPatient, newVisit, newBill}) b.managedProperty().bind(b.visibleProperty());
         HBox head = UI.header(greeting + ", " + Main.staffName,
                 LocalDate.now().format(DateTimeFormatter.ofPattern("EEEE, d MMMM yyyy")) + "  ·  Here is how the hospital is doing today.",
                 newPatient, newVisit, newBill);
@@ -164,7 +183,8 @@ public class Dashboard extends BorderPane {
         // Responsive: the two lower cards stack on narrow windows
         page.widthProperty().addListener((o, a, w) -> {
             boolean narrow = w.doubleValue() < 1050;
-            for (Button b : new Button[]{newPatient, newVisit}) { b.setVisible(!narrow); b.setManaged(!narrow); }
+            newPatient.setVisible(!narrow && allowed("Patients"));
+            newVisit.setVisible(!narrow && allowed("Visits"));
             if (narrow && lower.getParent() == page) {
                 page.getChildren().remove(lower);
                 lower.getChildren().clear();
@@ -228,43 +248,5 @@ public class Dashboard extends BorderPane {
         if (pw.length() < 6 || pw.length() > 30 || !pw.matches(".*[A-Za-z].*") || !pw.matches(".*\\d.*"))
             return "The password needs 6 to 30 characters, with at least one letter and one number.";
         return null;
-    }
-
-    // Checks the current password, then saves the hash of the new one
-    void changePassword() {
-        PasswordField current = new PasswordField(), fresh = new PasswordField(), again = new PasswordField();
-        Dialog<ButtonType> d = new Dialog<>();
-        d.setTitle("Change password");
-        d.initOwner(Main.stage);
-        UI.style(d);
-        VBox body = new VBox(12, cardTitle("Change your password", "Use 6 to 30 characters, with letters and numbers."),
-                UI.field("Current password", current), UI.field("New password", fresh), UI.field("Type the new password again", again));
-        body.setPrefWidth(360);
-        d.getDialogPane().setContent(body);
-        ButtonType save = new ButtonType("Change password", ButtonBar.ButtonData.OK_DONE);
-        d.getDialogPane().getButtonTypes().addAll(save, ButtonType.CANCEL);
-        d.getDialogPane().lookupButton(save).addEventFilter(ActionEvent.ACTION, e -> {
-            String problem = null;
-            try {
-                String pw = fresh.getText();
-                if (DB.value("SELECT 1 FROM Staff WHERE StaffID = ? AND Password = ?", Main.staffId, DB.hash(Main.staffId, current.getText())) == null)
-                    problem = "The current password is wrong.";
-                else if (weak(pw) != null)
-                    problem = weak(pw);
-                else if (!pw.equals(again.getText()))
-                    problem = "The two new passwords don't match.";
-                else if (pw.equals(current.getText()))
-                    problem = "The new password must be different from the current one.";
-                else
-                    DB.update("UPDATE Staff SET Password = ? WHERE StaffID = ?", DB.hash(Main.staffId, pw), Main.staffId);
-            } catch (SQLException ex) {
-                problem = "Could not change the password: " + ex.getMessage();
-            }
-            if (problem != null) {
-                UI.error(problem);
-                e.consume();                   // keep the dialog open
-            }
-        });
-        if (d.showAndWait().orElse(ButtonType.CANCEL) == save) UI.info("Password changed.");
     }
 }

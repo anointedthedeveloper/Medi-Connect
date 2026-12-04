@@ -4,16 +4,19 @@ import javafx.geometry.*;
 import javafx.scene.control.*;
 import javafx.scene.layout.*;
 
-// Staff accounts (administrator only): create a sign-in for a new staff member,
-// reset a forgotten password, or remove an account. Passwords are saved as SHA-256 hashes.
+// Staff accounts (administrator only): create a sign-in for a new staff member with a role,
+// change someone's role, reset a forgotten password, or remove an account.
+// The role decides which pages they see (Dashboard.ACCESS). Passwords are saved as SHA-256 hashes.
 public class StaffView extends BorderPane {
 
     TableView<String[]> list = UI.table();
     TextField id = new TextField(), name = new TextField();
     PasswordField password = new PasswordField(), again = new PasswordField();
+    ComboBox<String> role = new ComboBox<>();
+    Label access = UI.label("", "muted");
     Label formTitle = UI.label("New staff account", "card-title"), formHint = UI.label("", "muted"),
           count = UI.label("", "count"), message = new Label(" ");
-    Button create = UI.button("Create account", "staff", "primary"), reset = UI.button("Reset password", "lock", "primary"),
+    Button create = UI.button("Create account", "staff", "primary"), reset = UI.button("Save changes", "check", "primary"),
            delete = UI.button("Delete", "delete", "danger"), clear = UI.button("Clear", null);
 
     StaffView() {
@@ -31,6 +34,11 @@ public class StaffView extends BorderPane {
         id.setFocusTraversable(false);
         id.setPromptText("Set automatically");
         id.getStyleClass().add("locked");
+        role.getItems().setAll(Dashboard.ROLES);
+        role.setMaxWidth(Double.MAX_VALUE);
+        role.valueProperty().addListener((o, a, r) -> access.setText(r == null ? ""
+                : "Can open: Home, " + String.join(", ", Dashboard.ACCESS.get(r)) + ", Settings"));
+        access.setWrapText(true);
         message.setWrapText(true);
         message.setMaxWidth(Double.MAX_VALUE);
         message.managedProperty().bind(message.visibleProperty());
@@ -47,10 +55,13 @@ public class StaffView extends BorderPane {
             b.managedProperty().bind(b.visibleProperty());
         }
         VBox form = UI.card(new VBox(2, formTitle, formHint), UI.field("Staff ID", id), UI.field("Full name", name),
+                new VBox(5, UI.label("Role", "caption"), role, access),
                 UI.field("Password", password), UI.field("Type the password again", again), message, buttons);
         form.getStyleClass().add("form");
         form.setMaxHeight(Region.USE_PREF_SIZE);
-        VBox side = new VBox(form);
+        ScrollPane side = new ScrollPane(form);     // scrolls on short windows
+        side.setFitToWidth(true);
+        side.getStyleClass().add("form-scroll");
 
         setTop(top);
         setCenter(listCard);
@@ -69,7 +80,7 @@ public class StaffView extends BorderPane {
     }
 
     void load(Runnable after) {
-        UI.async("Loading staff...", () -> DB.query("SELECT StaffID, StaffName AS Name FROM Staff ORDER BY StaffID"), r -> {
+        UI.async("Loading staff...", () -> DB.query("SELECT StaffID, StaffName AS Name, Role FROM Staff ORDER BY StaffID"), r -> {
             UI.show(list, r);
             count.setText(String.valueOf(r.rows().size()));
             if (after != null) after.run();
@@ -81,10 +92,12 @@ public class StaffView extends BorderPane {
         id.setText(row[0]);
         name.setText(row[1]);
         name.setEditable(false);
+        role.setValue(row.length > 2 ? row[2] : null);
+        role.setDisable(row[0].equals("S001"));          // the main administrator always stays one
         password.clear();
         again.clear();
         formTitle.setText("Staff account " + row[0]);
-        formHint.setText("Type a new password to reset it, or delete the account.");
+        formHint.setText("Change the role, type a new password to reset it, or delete the account.");
         mode(true);
         message.setVisible(false);
     }
@@ -94,6 +107,8 @@ public class StaffView extends BorderPane {
         id.clear();
         name.clear();
         name.setEditable(true);
+        role.setDisable(false);
+        role.setValue("Receptionist");
         password.clear();
         again.clear();
         formTitle.setText("New staff account");
@@ -116,30 +131,40 @@ public class StaffView extends BorderPane {
 
     void create() {
         String n = name.getText().trim();
+        String r = role.getValue();
         String problem = n.isEmpty() ? "Full name is required."
                 : !n.matches("[\\p{L} .'-]+") ? "Full name can only have letters, spaces, dots, hyphens and apostrophes."
                 : n.length() > 50 ? "Full name can be at most 50 characters."
+                : r == null ? "Pick a role."
                 : checkPassword();
         if (problem != null) { fail(problem); return; }
         String pw = password.getText();
         UI.async("Creating the account...", () -> {
             String newId = DB.nextId("Staff", "StaffID", "S");
-            DB.update("INSERT INTO Staff (StaffID, StaffName, Password) VALUES (?, ?, ?)", newId, n, DB.hash(newId, pw));
+            DB.update("INSERT INTO Staff (StaffID, StaffName, Password, Role) VALUES (?, ?, ?, ?)", newId, n, DB.hash(newId, pw), r);
             return newId;
         }, newId -> load(() -> {
             clearForm();
-            ok("Account created. " + n + " signs in with staff ID " + newId + ".");
+            ok("Account created. " + n + " (" + r.toLowerCase() + ") signs in with staff ID " + newId + ".");
         }), e -> fail("Could not create the account: " + e.getMessage()));
     }
 
+    // Saves the role, and the new password if one was typed
     void reset() {
-        String who = id.getText();
-        String problem = checkPassword();
+        String who = id.getText(), r = role.getValue();
+        boolean newPassword = !password.getText().isEmpty() || !again.getText().isEmpty();
+        String problem = r == null ? "Pick a role." : newPassword ? checkPassword() : null;
         if (problem != null) { fail(problem); return; }
         String pw = password.getText();
-        UI.async("Resetting the password...", () -> DB.update("UPDATE Staff SET Password = ? WHERE StaffID = ?", DB.hash(who, pw), who),
-            n -> { password.clear(); again.clear(); ok("Password for " + who + " was reset."); },
-            e -> fail("Could not reset the password: " + e.getMessage()));
+        UI.async("Saving the account...", () -> {
+            DB.update("UPDATE Staff SET Role = ? WHERE StaffID = ?", who.equals("S001") ? "Administrator" : r, who);
+            if (newPassword) DB.update("UPDATE Staff SET Password = ? WHERE StaffID = ?", DB.hash(who, pw), who);
+            return newPassword;
+        }, changedPassword -> load(() -> {
+            password.clear();
+            again.clear();
+            ok("Saved " + who + (changedPassword ? ": role and new password." : ": role is " + r.toLowerCase() + "."));
+        }), e -> fail("Could not save: " + e.getMessage()));
     }
 
     void delete() {

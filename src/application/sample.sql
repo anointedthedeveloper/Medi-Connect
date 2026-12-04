@@ -2,7 +2,7 @@
 -- Visit and bill dates are relative to today so the dashboard and reports always have data to show.
 USE mediconnect;
 
-INSERT INTO Staff VALUES ('S002', 'Reception Desk', SHA2(CONCAT('S002', ':', 'welcome1'), 256));
+INSERT INTO Staff (StaffID, StaffName, Password, Role) VALUES ('S002', 'Reception Desk', SHA2(CONCAT('S002', ':', 'welcome1'), 256), 'Receptionist');
 
 INSERT INTO Doctor VALUES
   ('D001', 'Dr. Ada Okafor',    'Cardiology',       '2155550101', 'ada.okafor@pmc.org'),

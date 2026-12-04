@@ -13,12 +13,30 @@ import javafx.scene.control.*;
 import javafx.scene.image.*;
 import javafx.scene.layout.*;
 import javafx.scene.paint.*;
-import javafx.scene.shape.Circle;
 
 // Small helpers every screen uses: background work, icons, cards, tables, labels, message boxes, money.
 public class UI {
 
     static final String TEAL = "#0e7c86", BLUE = "#145da0";
+
+    // ---------- Settings kept on this computer (Windows registry, per user) ----------
+
+    static final java.util.prefs.Preferences prefs = java.util.prefs.Preferences.userNodeForPackage(UI.class);
+
+    static boolean dark() { return prefs.getBoolean("dark", false); }
+    static boolean calm() { return prefs.getBoolean("reduceMotion", false); }     // fewer animations
+
+    // Light or dark: the stylesheet swaps every colour when the root has the "dark" style class
+    static void setDark(boolean on) {
+        prefs.putBoolean("dark", on);
+        theme(Main.root);
+        Main.themeButton();
+    }
+
+    static void theme(Parent root) {
+        root.getStyleClass().remove("dark");
+        if (dark()) root.getStyleClass().add("dark");
+    }
 
     // ---------- Background work ----------
 
@@ -69,6 +87,10 @@ public class UI {
         Map.entry("heart", "M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"),
         Map.entry("menu", "M3 18h18v-2H3v2zm0-5h18v-2H3v2zm0-7v2h18V6H3z"),
         Map.entry("staff", "M15 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm-9-2V7H4v3H1v2h3v3h2v-3h3v-2H6zm9 4c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"),
+        Map.entry("settings", "M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"),
+        Map.entry("moon", "M12 3c-4.97 0-9 4.03-9 9s4.03 9 9 9 9-4.03 9-9c0-.46-.04-.92-.1-1.36-.98 1.37-2.58 2.26-4.4 2.26-2.98 0-5.4-2.42-5.4-5.4 0-1.81.89-3.42 2.26-4.4-.44-.06-.9-.1-1.36-.1z"),
+        Map.entry("sun", "M12 7c-2.76 0-5 2.24-5 5s2.24 5 5 5 5-2.24 5-5-2.24-5-5-5zM2 13h2c.55 0 1-.45 1-1s-.45-1-1-1H2c-.55 0-1 .45-1 1s.45 1 1 1zm18 0h2c.55 0 1-.45 1-1s-.45-1-1-1h-2c-.55 0-1 .45-1 1s.45 1 1 1zM11 2v2c0 .55.45 1 1 1s1-.45 1-1V2c0-.55-.45-1-1-1s-1 .45-1 1zm0 18v2c0 .55.45 1 1 1s1-.45 1-1v-2c0-.55-.45-1-1-1s-1 .45-1 1zM5.99 4.58c-.39-.39-1.03-.39-1.41 0-.39.39-.39 1.03 0 1.41l1.06 1.06c.39.39 1.03.39 1.41 0s.39-1.03 0-1.41L5.99 4.58zm12.37 12.37c-.39-.39-1.030-.39-1.41 0-.39.39-.39 1.03 0 1.41l1.06 1.06c.39.39 1.03.39 1.41 0 .39-.39.39-1.03 0-1.41l-1.06-1.06zm1.06-10.96c.39-.39.39-1.03 0-1.41-.39-.39-1.03-.39-1.41 0l-1.06 1.06c-.39.39-.39 1.03 0 1.41s1.03.39 1.41 0l1.06-1.06zM7.05 18.36c.39-.39.39-1.03 0-1.41-.39-.39-1.03-.39-1.41 0l-1.06 1.06c-.39.39-.39 1.03 0 1.41s1.03.39 1.41 0l1.06-1.06z"),
+        Map.entry("warning", "M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z"),
         Map.entry("power", "M13 3h-2v10h2V3zm4.83 2.17l-1.42 1.42C17.99 7.86 19 9.81 19 12c0 3.87-3.13 7-7 7s-7-3.13-7-7c0-2.19 1.01-4.14 2.58-5.42L6.17 5.17C4.23 6.82 3 9.26 3 12c0 4.97 4.03 9 9 9s9-4.03 9-9c0-2.74-1.23-5.18-3.17-6.83z"));
 
     // An icon drawn as a CSS shape, so stylesheets can colour it (style class "icon")
@@ -122,7 +144,8 @@ public class UI {
         String initials = (parts[0].substring(0, 1) + (parts.length > 1 ? parts[parts.length - 1].substring(0, 1) : "")).toUpperCase();
         Label l = label(initials, "avatar-text");
         l.setStyle("-fx-font-size: " + Math.round(size * 0.38) + "px;");
-        StackPane a = new StackPane(new Circle(size / 2, Color.web("#d5eef0")), l);
+        StackPane a = new StackPane(l);
+        a.getStyleClass().add("avatar");
         a.setMinSize(size, size);
         a.setMaxSize(size, size);
         return a;
@@ -276,15 +299,16 @@ public class UI {
         if (Main.stage != null && Main.stage.getScene() != null)
             d.getDialogPane().getStylesheets().setAll(Main.stage.getScene().getStylesheets());
         d.getDialogPane().getStyleClass().add("app-dialog");
+        theme(d.getDialogPane());
     }
 
     // ---------- Logo ----------
 
-    // Placeholder logo until the real one is ready: a white medical cross on a blue-to-teal rounded square
+    // Placeholder logo until the real one is ready: a white medical cross on a teal rounded square
     static Image logo(int size) {
         Canvas c = new Canvas(size, size);
         GraphicsContext g = c.getGraphicsContext2D();
-        g.setFill(new LinearGradient(0, 0, 1, 1, true, CycleMethod.NO_CYCLE, new Stop(0, Color.web(BLUE)), new Stop(1, Color.web(TEAL))));
+        g.setFill(Color.web(TEAL));
         g.fillRoundRect(0, 0, size, size, size * 0.42, size * 0.42);
         g.setFill(Color.WHITE);
         double thick = size * 0.2, len = size * 0.58;

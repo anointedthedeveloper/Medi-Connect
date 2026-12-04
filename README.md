@@ -19,14 +19,18 @@ Staff sign in, then manage doctors, patients, patient visits and bills, and run 
 The guide's sample acceptance criteria are covered too: an administrator account (`S001`) is created on first start, the administrator can create more staff accounts on the **Staff** page, and patients can be added, deleted, modified, listed and searched.
 
 Also included:
-- **Login slideshow:** the sign-in screen shows four slides about the app (they change every 5 seconds and pause under the mouse).
+- **Login slideshow:** the sign-in screen shows four slides about the app with photos from `src/application/slides` (1.jpg to 4.jpg). They cross-fade every 6 seconds and pause under the mouse. A slide with no photo shows a small preview card instead.
+- **Sign-in extras:** *Remember my staff ID* (only the ID is kept on this computer, never the password), a Caps Lock warning, and *Forgot password?* help.
+- **Roles:** every staff account has a role. Administrator: everything. Doctor: patients, visits, reports. Nurse: patients, visits. Receptionist: doctors, patients, visits, billing. Accountant: billing, reports. The sidebar only shows what the role can open.
+- **Settings page:** profile, change password, light or dark theme, *Reduce motion*, and *Remember my staff ID*.
+- **Dark mode:** from Settings or the sun/moon button in the title bar. Every colour is a variable in `style.css`, so both themes stay readable. Printed receipts stay black on white.
 - **Title bar:** a custom navy title bar (JavaFX 27 `HeaderBar`) with a menu button, the app name, the open page and who is signed in, plus the normal Windows buttons. The app opens maximised.
 - **Folding sidebar:** the menu button folds the sidebar to icons (with tooltips) and opens it again.
-- **Staff accounts (administrator only):** create sign-ins for new staff, reset a password, delete an account. S001 and your own account are protected.
+- **Staff accounts (administrator only):** create sign-ins for new staff with a role, change a role, reset a password, delete an account. S001 and your own account are protected.
 - **Card layout with icons:** sidebar icons, a home page with figures and a busiest-departments chart, list and form cards, a segmented payment picker and a printable receipt with a green header.
 - **Loading spinner:** all database work runs on a background thread, so the window never freezes. A spinner shows if a job takes a moment.
 - **Responsive layout:** forms move under the lists on narrow windows, home tiles reflow, the sidebar slims down, and the login slideshow hides on small screens.
-- **Blue and teal theme** (trust, calm, clinical reliability) and a placeholder app icon (a white cross on blue-teal), drawn in code until the real logo is ready.
+- **Blue and teal theme** (trust, calm, clinical reliability): flat surfaces, thin borders, one accent colour for actions, little motion. A placeholder app icon (a white cross on teal) is drawn in code until the real logo is ready.
 - A search box on every list, column sorting (numbers sort as numbers), and tables that size columns to their content.
 - Clear error messages for every input, and protection against deleting a doctor or patient that visits or bills still use.
 
@@ -48,13 +52,13 @@ Also included:
 
 On the first start the app creates the `mediconnect` database and its tables (`src/application/schema.sql`), then loads sample data (`sample.sql`). Nothing needs to be set up by hand.
 
-**Login:** staff ID `S001`, password `admin123`. There is also a sample receptionist: `S002` / `welcome1`. Change the password after signing in (sidebar → *Change password*).
+**Login:** staff ID `S001`, password `admin123`. There is also a sample receptionist: `S002` / `welcome1`. Change the password after signing in (sidebar → *Settings*).
 
 If your MySQL uses a different user or password, copy `db.properties.example` to `db.properties` and edit it. That file is ignored by git.
 
 ## Database
 
-These are the 5 tables from the guide: **Staff, Doctor, Patient, PatientDetails, Bill**. There are 4 small changes, each for a reason:
+These are the 5 tables from the guide: **Staff, Doctor, Patient, PatientDetails, Bill**. There are 5 small changes, each for a reason:
 
 | Change | Why |
 |---|---|
@@ -62,6 +66,7 @@ These are the 5 tables from the guide: **Staff, Doctor, Patient, PatientDetails,
 | `Doctor.PhoneNo` is `VARCHAR(15)`, not `int` | Phone numbers overflow `int` and can start with `+` or `0` |
 | `PatientDetails.VisitDate` was added | Requirement 6 asks for patients visiting on a given date. The guide's table has no date |
 | Foreign keys on `PatientDetails` and `Bill` | A doctor or patient that is still in use can't be deleted by mistake |
+| `Staff.Role` was added | Each role sees only the pages it needs. Older databases get the column automatically |
 
 IDs follow the guide's `VARCHAR(4)` size and are generated automatically: `D001` doctors, `P001` patients, `V001` visits, `S001` staff. `BillID` is an `AUTO_INCREMENT` number.
 
@@ -76,7 +81,8 @@ IDs follow the guide's `VARCHAR(4)` size and are generated automatically: `D001`
 | `Dashboard` | Sidebar menu, home page with today's figures, change password, log out, exit |
 | `RecordView` | Reusable add / view / update / delete screen: list, form, validation, search |
 | `DoctorView`, `PatientView`, `VisitView` | Extend `RecordView` and describe their fields. `VisitView` overrides `beforeSave` to number visits |
-| `StaffView` | Staff accounts: create, reset password, delete (administrator only) |
+| `StaffView` | Staff accounts: create with a role, change role, reset password, delete (administrator only) |
+| `SettingsView` | Profile, change password, theme, reduce motion, remember staff ID |
 | `BillingView` | Balance, bill generation, receipt printing (`PrinterJob`) |
 | `ReportsView` | Ready-made queries shown in a table |
 | `schema.sql`, `sample.sql`, `style.css` | Tables, sample data, blue-and-teal styling |

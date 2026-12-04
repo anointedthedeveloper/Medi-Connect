@@ -8,8 +8,12 @@ USE mediconnect;
 CREATE TABLE IF NOT EXISTS Staff (
   StaffID    VARCHAR(4)  NOT NULL PRIMARY KEY,
   StaffName  VARCHAR(50) NOT NULL,
-  Password   VARCHAR(64) NOT NULL            -- SHA-256 hash, never the real password
+  Password   VARCHAR(64) NOT NULL,           -- SHA-256 hash, never the real password
+  Role       VARCHAR(20) NOT NULL DEFAULT 'Receptionist'   -- Administrator, Doctor, Nurse, Receptionist, Accountant
 );
+
+-- Databases made by an older version have no Role column yet
+ALTER TABLE Staff ADD COLUMN IF NOT EXISTS Role VARCHAR(20) NOT NULL DEFAULT 'Receptionist';
 
 CREATE TABLE IF NOT EXISTS Doctor (
   DoctorID        VARCHAR(4)  NOT NULL PRIMARY KEY,
@@ -54,4 +58,5 @@ CREATE TABLE IF NOT EXISTS Bill (
 );
 
 -- First login: staff ID S001, password admin123 (change it from the app after signing in)
-INSERT IGNORE INTO Staff VALUES ('S001', 'Administrator', SHA2(CONCAT('S001', ':', 'admin123'), 256));
+INSERT IGNORE INTO Staff (StaffID, StaffName, Password, Role) VALUES ('S001', 'Administrator', SHA2(CONCAT('S001', ':', 'admin123'), 256), 'Administrator');
+UPDATE Staff SET Role = 'Administrator' WHERE StaffID = 'S001';

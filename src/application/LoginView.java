@@ -5,10 +5,9 @@ import javafx.animation.*;
 import javafx.application.Platform;
 import javafx.geometry.*;
 import javafx.scene.Node;
+import javafx.scene.input.*;
 import javafx.scene.control.*;
 import javafx.scene.layout.*;
-import javafx.scene.paint.Color;
-import javafx.scene.shape.Circle;
 import javafx.util.Duration;
 
 // Staff login: a slideshow about the app on the left, the sign-in form on the right.
@@ -21,6 +20,8 @@ public class LoginView extends HBox {
     TextField visiblePassword = new TextField();       // shown instead of the dots when "show password" is on
     Button signIn = new Button("Sign in");
     Label message = new Label("");
+    CheckBox remember = new CheckBox("Remember my staff ID");
+    HBox caps = new HBox(6, UI.icon("warning", 14), UI.label("Caps Lock is on", "caps-text"));
     int failed;
 
     LoginView() {
@@ -53,13 +54,31 @@ public class LoginView extends HBox {
         message.visibleProperty().bind(message.textProperty().isNotEmpty());
         message.managedProperty().bind(message.visibleProperty());
 
+        // Caps Lock warning under the password, only while typing a password
+        caps.getStyleClass().add("caps");
+        caps.setAlignment(Pos.CENTER_LEFT);
+        caps.managedProperty().bind(caps.visibleProperty());
+        caps.setVisible(false);
+        addEventFilter(KeyEvent.KEY_RELEASED, e -> checkCaps());
+        password.focusedProperty().addListener((o, a, f) -> checkCaps());
+        visiblePassword.focusedProperty().addListener((o, a, f) -> checkCaps());
+
+        // Remember me: only the staff ID is kept on this computer, never the password
+        boolean saved = UI.prefs.getBoolean("rememberId", false);
+        remember.setSelected(saved);
+        if (saved) id.setText(UI.prefs.get("staffId", ""));
+        Hyperlink forgot = new Hyperlink("Forgot password?");
+        forgot.setOnAction(e -> UI.info("Ask an administrator to reset it.\n\nThey can set a new password on the Staff page."));
+        HBox options = new HBox(remember, UI.grow(), forgot);
+        options.setAlignment(Pos.CENTER_LEFT);
+
         HBox smallBrand = UI.brand(34, "brand-dark");     // shown above the form when the slideshow is hidden
         VBox form = new VBox(16,
                 smallBrand,
-                new VBox(6, UI.label("Welcome back", "login-title"), UI.label("Sign in with your staff ID to continue.", "muted")),
+                new VBox(6, UI.label("Sign in", "login-title"), UI.label("Use your staff ID and password to continue.", "muted")),
                 UI.field("Staff ID", UI.withIcon(id, "person")),
-                UI.field("Password", passwordBox),
-                message, signIn);
+                new VBox(5, UI.label("Password", "caption"), passwordBox, caps),
+                options, message, signIn);
         form.setMaxWidth(380);
         form.setAlignment(Pos.CENTER_LEFT);
 
@@ -79,7 +98,12 @@ public class LoginView extends HBox {
             show(smallBrand, !wide);
             slides.setPrefWidth(w.doubleValue() * 0.55);
         });
-        Platform.runLater(id::requestFocus);
+        Platform.runLater(() -> (id.getText().isEmpty() ? id : password).requestFocus());
+    }
+
+    void checkCaps() {
+        boolean typing = password.isFocused() || visiblePassword.isFocused();
+        caps.setVisible(typing && Platform.isKeyLocked(KeyCode.CAPS).orElse(false));
     }
 
     static void show(Node n, boolean on) {
@@ -98,11 +122,15 @@ public class LoginView extends HBox {
             return;
         }
         message.setText("");
-        UI.async("Signing in...", () -> DB.value("SELECT StaffName FROM Staff WHERE StaffID = ? AND Password = ?", user, DB.hash(user, pw)),
-            name -> {
-                if (name != null) {
+        UI.async("Signing in...", () -> DB.query("SELECT StaffName, Role FROM Staff WHERE StaffID = ? AND Password = ?", user, DB.hash(user, pw)).rows(),
+            rows -> {
+                if (!rows.isEmpty()) {
                     Main.staffId = user;
-                    Main.staffName = name;
+                    Main.staffName = rows.get(0)[0];
+                    Main.staffRole = rows.get(0)[1];
+                    UI.prefs.putBoolean("rememberId", remember.isSelected());
+                    if (remember.isSelected()) UI.prefs.put("staffId", user);
+                    else UI.prefs.remove("staffId");
                     Main.show(new Dashboard());
                     return;
                 }
@@ -132,107 +160,107 @@ public class LoginView extends HBox {
 
     // ---------- Slideshow ----------
 
-    // Four slides that change every 5 seconds (paused while the mouse is over them). Click a dot to jump.
+    // Four slides that cross-fade every 6 seconds (paused while the mouse is over them; off with "Reduce motion").
+    // Each slide shows a photo from src/application/slides (1.jpg to 4.jpg) with the text over it.
+    // If a photo is missing, the slide shows a small preview card on plain navy instead.
     static class Slideshow extends StackPane {
 
-        record Slide(String title, String text, Node art) { }
+        record Slide(String title, String text, String photo, Node art) { }
 
         List<Slide> slides = List.of(
             new Slide("Every patient, one record.",
-                "Registration, medical history and follow-up visits, kept together and easy to find.", patientCard()),
+                "Registration, medical history and follow-up visits, kept together and easy to find.", "1.jpg", patientCard()),
             new Slide("Visits without the paperwork.",
-                "Doctor, diagnosis and charges recorded in seconds. Follow-ups are numbered for you.", visitCard()),
+                "Doctor, diagnosis and charges recorded in seconds. Follow-ups are numbered for you.", "2.jpg", visitCard()),
             new Slide("Billing that adds up.",
-                "Balances worked out from every visit, part payments allowed, receipts ready to print.", billCard()),
+                "Balances worked out from every visit, part payments allowed, receipts ready to print.", "3.jpg", billCard()),
             new Slide("Private by design.",
-                "Passwords are stored as hashes, sign-in locks after repeated failures, and every query is parameterised.", securityCard()));
+                "Passwords are stored as hashes, sign-in locks after repeated failures, and each role sees only what it needs.", "4.jpg", securityCard()));
 
-        StackPane holder = new StackPane();
+        StackPane photos = new StackPane(), holder = new StackPane();
         HBox dots = new HBox(8);
         int index = -1;
-        Timeline timer = new Timeline(new KeyFrame(Duration.seconds(5), e -> show((index + 1) % 4)));
+        Timeline timer = new Timeline(new KeyFrame(Duration.seconds(6), e -> show((index + 1) % 4)));
 
         Slideshow() {
             getStyleClass().add("slideshow");
             setMinWidth(0);
-
-            // Soft decorative circles in the background
-            Pane deco = new Pane();
-            deco.setMouseTransparent(true);
-            Circle big = ring(260), small = ring(140), dot = ring(70);
-            big.centerXProperty().bind(widthProperty().multiply(0.92));
-            big.setCenterY(90);
-            small.setCenterX(40);
-            small.centerYProperty().bind(heightProperty().subtract(60));
-            dot.centerXProperty().bind(widthProperty().multiply(0.78));
-            dot.centerYProperty().bind(heightProperty().multiply(0.72));
-            deco.getChildren().addAll(big, small, dot);
-            setClip(new javafx.scene.shape.Rectangle());
-            ((javafx.scene.shape.Rectangle) getClip()).widthProperty().bind(widthProperty());
-            ((javafx.scene.shape.Rectangle) getClip()).heightProperty().bind(heightProperty());
+            Region scrim = new Region();                  // darkens the bottom of the photo so the text stays readable
+            scrim.getStyleClass().add("scrim");
+            scrim.setMouseTransparent(true);
 
             for (int i = 0; i < slides.size(); i++) {
                 int k = i;
                 Button d = new Button();
                 d.getStyleClass().add("dot");
-                d.setOnAction(e -> { show(k); timer.playFromStart(); });
+                d.setAccessibleText("Slide " + (i + 1));
+                d.setOnAction(e -> { show(k); if (!UI.calm()) timer.playFromStart(); });
                 dots.getChildren().add(d);
             }
 
-            Label place = UI.label("PHILADELPHIA MEDICAL CENTER", "slide-tag");
-            VBox body = new VBox(place, UI.grow(), holder, UI.grow(), dots);
-            body.setPadding(new Insets(44, 56, 44, 56));
-            holder.setAlignment(Pos.CENTER_LEFT);
-            getChildren().addAll(deco, body);
+            Label top = UI.label("PHILADELPHIA MEDICAL CENTER", "slide-tag");
+            VBox body = new VBox(top, UI.grow(), holder, dots);
+            body.setSpacing(28);
+            body.setPadding(new Insets(40, 56, 44, 56));
+            holder.setAlignment(Pos.BOTTOM_LEFT);
+            getChildren().addAll(photos, scrim, body);
+            var clip = new javafx.scene.shape.Rectangle();
+            clip.widthProperty().bind(widthProperty());
+            clip.heightProperty().bind(heightProperty());
+            setClip(clip);
 
             timer.setCycleCount(Animation.INDEFINITE);
             setOnMouseEntered(e -> timer.pause());
-            setOnMouseExited(e -> timer.play());
+            setOnMouseExited(e -> { if (!UI.calm()) timer.play(); });
             sceneProperty().addListener((o, a, s) -> { if (s == null) timer.stop(); });   // stop after login
             show(0);
-            timer.play();
-        }
-
-        Circle ring(double r) {
-            Circle c = new Circle(r, Color.TRANSPARENT);
-            c.setStroke(Color.web("#ffffff", 0.07));
-            c.setStrokeWidth(r * 0.35);
-            return c;
+            if (!UI.calm()) timer.play();
         }
 
         void show(int i) {
             if (i == index) return;
             index = i;
             Slide s = slides.get(i);
+            var url = LoginView.class.getResource("slides/" + s.photo());
+
             Label title = UI.label(s.title(), "slide-title"), text = UI.label(s.text(), "slide-text");
             title.setWrapText(true);
             text.setWrapText(true);
-            VBox view = new VBox(30, s.art(), new VBox(12, title, text));
-            view.setMaxWidth(520);
-            view.setAlignment(Pos.CENTER_LEFT);
+            VBox view = new VBox(10, title, text);
+            if (url == null) view.getChildren().add(0, new VBox(s.art(), spacer(28)));   // no photo: show the preview card
+            view.setMaxWidth(560);
+            pseudoClassStateChanged(javafx.css.PseudoClass.getPseudoClass("photo"), url != null);
 
-            // Old slide fades out, new one slides in from the right
-            for (Node old : List.copyOf(holder.getChildren())) {
-                FadeTransition out = new FadeTransition(Duration.millis(250), old);
-                out.setToValue(0);
-                out.setOnFinished(e -> holder.getChildren().remove(old));
-                out.play();
-            }
-            view.setOpacity(0);
-            view.setTranslateX(40);
-            holder.getChildren().add(view);
-            FadeTransition in = new FadeTransition(Duration.millis(500), view);
-            in.setToValue(1);
-            TranslateTransition move = new TranslateTransition(Duration.millis(500), view);
-            move.setToX(0);
-            move.setInterpolator(Interpolator.EASE_OUT);
-            new ParallelTransition(in, move).play();
+            Region photo = new Region();
+            if (url != null) photo.setStyle("-fx-background-image: url(\"" + url.toExternalForm() + "\"); "
+                    + "-fx-background-size: cover; -fx-background-position: center center; -fx-background-repeat: no-repeat;");
+
+            // A calm cross-fade: the new slide fades in over the old one
+            fadeIn(photos, photo, 700);
+            fadeIn(holder, view, 500);
 
             for (int k = 0; k < dots.getChildren().size(); k++) {
                 Node d = dots.getChildren().get(k);
                 d.getStyleClass().remove("active");
                 if (k == i) d.getStyleClass().add("active");
             }
+        }
+
+        static Region spacer(double h) {
+            Region r = new Region();
+            r.setMinHeight(h);
+            return r;
+        }
+
+        static void fadeIn(StackPane layer, Node next, int ms) {
+            List<Node> old = List.copyOf(layer.getChildren());
+            layer.getChildren().add(next);
+            if (UI.calm() || old.isEmpty()) { layer.getChildren().removeAll(old); return; }
+            next.setOpacity(0);
+            FadeTransition in = new FadeTransition(Duration.millis(ms), next);
+            in.setToValue(1);
+            in.setOnFinished(e -> layer.getChildren().removeAll(old));
+            in.play();
         }
 
         // ----- The little cards shown on each slide -----
