@@ -6,9 +6,9 @@ import javafx.scene.Node;
 import javafx.scene.control.*;
 import javafx.scene.layout.*;
 
-// Change your own password: type the current one, then the new one twice.
+// Settings > Password: type the current password, then the new one twice.
 // A strength bar and a checklist update as you type; the old password is checked in the database.
-public class PasswordView extends ScrollPane {
+public class PasswordView extends GridPane {
 
     PasswordField current = new PasswordField(), fresh = new PasswordField(), again = new PasswordField();
     Button change = UI.button("Change password", "lock", "primary", "big-button"), clear = UI.button("Clear", null, "big-button");
@@ -43,56 +43,49 @@ public class PasswordView extends ScrollPane {
         clear.setOnAction(e -> { current.clear(); fresh.clear(); again.clear(); message.setVisible(false); });
         change.setDefaultButton(true);
 
-        HBox head = new HBox(14, UI.badge("lock", 46), Dashboard.cardTitle("Change your password",
-                "Signed in as " + Main.staffName + " (" + Main.staffId + ")"));
-        head.setAlignment(Pos.CENTER_LEFT);
-        VBox form = UI.card(head, new Separator(),
+        VBox form = new VBox(20,
                 UI.field("Current password", UI.withIcon(current, "lock")),
                 new VBox(8, UI.label("New password", "caption"), UI.withIcon(fresh, "lock"), strengthRow),
                 UI.field("Type the new password again", UI.withIcon(again, "lock")),
                 message, new HBox(10, change, clear));
-        form.setSpacing(20);
-        form.getStyleClass().add("password-form");
 
-        // ----- Beside it: the rules, and some advice -----
-        VBox rulesCard = UI.card(UI.label("Your new password needs", "card-title"), rules);
-        rulesCard.setSpacing(16);
-        VBox tips = UI.card(UI.label("Good to know", "card-title"),
+        // Beside it: the rules, and some advice
+        VBox rulesBox = new VBox(14, UI.label("Your new password needs", "caption"), rules);
+        rulesBox.getStyleClass().add("rules-box");
+        VBox tips = new VBox(14,
                 tip("shield", "Passwords are stored as a hash, so nobody can read yours, not even an administrator."),
                 tip("lock", "Sign-in locks for 30 seconds after 3 wrong tries."),
-                tip("staff", "Forgot it? An administrator can set a new one on the Staff page."),
-                tip("warning", "Never share your password. Each person should sign in with their own staff ID."));
-        tips.setSpacing(16);
-        VBox side = new VBox(16, rulesCard, tips);
+                tip("staff", "Forgot it? An administrator can set a new one on the Staff page."));
+        VBox side = new VBox(20, rulesBox, tips);
 
-        GridPane columns = new GridPane(20, 20);
-        VBox page = new VBox(UI.header("Password", "Change the password you sign in with."), columns);
-        columns.setPadding(new Insets(0, 28, 28, 28));
+        // Side by side when there is room, otherwise the rules go under the form
+        setHgap(32);
+        setVgap(24);
         widthProperty().addListener((o, a, w) -> {
-            boolean wide = w.doubleValue() >= 1000;
-            columns.getChildren().clear();
-            columns.getColumnConstraints().clear();
-            columns.add(form, 0, 0);
-            columns.add(side, wide ? 1 : 0, wide ? 0 : 1);
+            boolean wide = w.doubleValue() >= 720;
+            getChildren().clear();
+            getColumnConstraints().clear();
+            add(form, 0, 0);
+            add(side, wide ? 1 : 0, wide ? 0 : 1);
             for (int i = 0; i < (wide ? 2 : 1); i++) {
                 ColumnConstraints c = new ColumnConstraints();
-                c.setPercentWidth(wide ? (i == 0 ? 60 : 40) : 100);
-                columns.getColumnConstraints().add(c);
+                c.setPercentWidth(wide ? (i == 0 ? 56 : 44) : 100);
+                getColumnConstraints().add(c);
             }
         });
+        add(form, 0, 0);
+        add(side, 1, 0);
         GridPane.setValignment(form, VPos.TOP);
         GridPane.setValignment(side, VPos.TOP);
-        setContent(page);
-        setFitToWidth(true);
-        getStyleClass().add("form-scroll");
         refresh();
     }
 
     static HBox tip(String icon, String text) {
         Label l = UI.label(text, "muted");
         l.setWrapText(true);
-        HBox h = new HBox(12, UI.badge(icon, 30), l);
-        h.setAlignment(Pos.CENTER_LEFT);
+        HBox h = new HBox(12, UI.icon(icon, 16), l);
+        h.getStyleClass().add("tip");
+        h.setAlignment(Pos.TOP_LEFT);
         return h;
     }
 

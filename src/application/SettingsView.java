@@ -6,43 +6,110 @@ import javafx.scene.Node;
 import javafx.scene.control.*;
 import javafx.scene.layout.*;
 
-// Settings: your profile, change password, light / dark theme, motion, and sign-in options.
+// Settings, split into pages with their own menu on the left: Profile, Password, Appearance, Sign-in, About.
 // Theme and sign-in choices are kept on this computer (UI.prefs).
-public class SettingsView extends ScrollPane {
+public class SettingsView extends BorderPane {
 
-    SettingsView() {
-        // ----- Profile banner -----
-        StackPane avatar = UI.avatar(Main.staffName, 68);
-        Label name = UI.label(Main.staffName, "profile-name");
-        HBox tags = new HBox(8, UI.label(Main.staffRole, "profile-chip"), UI.label("Staff ID " + Main.staffId, "profile-chip"));
-        HBox who = new HBox(18, avatar, new VBox(8, name, tags));
+    static final String[][] PAGES = {{"Profile", "person"}, {"Password", "lock"}, {"Appearance", "sun"},
+            {"Sign-in", "shield"}, {"About", "settings"}};
+
+    ToggleGroup menu = new ToggleGroup();
+    VBox nav = new VBox(4);
+    HBox navRow = new HBox(4);
+    VBox panel = new VBox(22);
+    ScrollPane scroll = new ScrollPane(panel);
+    PasswordView password;            // made when the Password page is first opened
+
+    SettingsView() { this("Profile"); }
+
+    SettingsView(String first) {
+        for (String[] p : PAGES) {
+            ToggleButton b = new ToggleButton(p[0], UI.icon(p[1], 16));
+            b.setGraphicTextGap(10);
+            b.getStyleClass().add("subnav");
+            b.setMaxWidth(Double.MAX_VALUE);
+            b.setToggleGroup(menu);
+            b.setOnAction(e -> show(p[0]));
+            nav.getChildren().add(b);
+        }
+        nav.getStyleClass().add("subnav-list");
+        nav.setPrefWidth(220);
+        nav.setMinWidth(220);
+        navRow.getStyleClass().add("subnav-row");
+
+        panel.getStyleClass().addAll("card", "settings-panel");
+        panel.setMaxWidth(980);
+        scroll.setFitToWidth(true);
+        scroll.getStyleClass().add("form-scroll");
+
+        setTop(UI.header("Settings", "Your account and how MediConnect looks on this computer."));
+        setCenter(scroll);
+        // Menu on the left on wide windows, a row of tabs above the page on narrow ones
+        widthProperty().addListener((o, a, w) -> {
+            boolean wide = w.doubleValue() >= 900;
+            if (wide && getLeft() != nav) {
+                navRow.getChildren().clear();
+                nav.getChildren().setAll(menu.getToggles().stream().map(t -> (Node) t).toList());
+                setLeft(nav);
+                setTop(UI.header("Settings", "Your account and how MediConnect looks on this computer."));
+            } else if (!wide && getLeft() == nav) {
+                setLeft(null);
+                navRow.getChildren().setAll(menu.getToggles().stream().map(t -> (Node) t).toList());
+                setTop(new VBox(UI.header("Settings", "Your account and how MediConnect looks on this computer."), navRow));
+            }
+        });
+        setLeft(nav);
+        BorderPane.setMargin(nav, new Insets(0, 0, 28, 28));
+        scroll.setPadding(new Insets(0, 28, 28, 20));
+        show(first);
+    }
+
+    // Shows one settings page and highlights it in the menu
+    void show(String name) {
+        for (var t : menu.getToggles()) t.setSelected(((ToggleButton) t).getText().equals(name));
+        String[] head = switch (name) {
+            case "Password" -> new String[]{"Password", "Change the password you sign in with."};
+            case "Appearance" -> new String[]{"Appearance", "Light or dark, and how much things move."};
+            case "Sign-in" -> new String[]{"Sign-in", "What this computer remembers about you."};
+            case "About" -> new String[]{"About", "The version and where the data is kept."};
+            default -> new String[]{"Profile", "Who is signed in, and what they can open."};
+        };
+        Label title = UI.label(head[0], "panel-title"), hint = UI.label(head[1], "muted");
+        Node body = switch (name) {
+            case "Password" -> password == null ? (password = new PasswordView()) : password;
+            case "Appearance" -> appearance();
+            case "Sign-in" -> signIn();
+            case "About" -> about();
+            default -> profile();
+        };
+        panel.getChildren().setAll(new VBox(4, title, hint), new Separator(), body);
+        scroll.setVvalue(0);
+    }
+
+    Node profile() {
+        HBox who = new HBox(16, UI.avatar(Main.staffName, 56),
+                new VBox(3, UI.label(Main.staffName, "profile-name"), UI.label(Main.staffRole + "  ·  Staff ID " + Main.staffId, "muted")));
         who.setAlignment(Pos.CENTER_LEFT);
-        FlowPane pages = new FlowPane(6, 6);
-        for (String p : pagesFor(Main.staffRole)) pages.getChildren().add(UI.label(p, "profile-page"));
-        pages.setPrefWrapLength(420);
-        pages.setAlignment(Pos.CENTER_RIGHT);
-        VBox access = new VBox(8, UI.label("PAGES YOU CAN OPEN", "profile-caption"), pages);
-        access.setAlignment(Pos.CENTER_RIGHT);
-        HBox banner = new HBox(24, who, UI.grow(), access);
-        banner.setAlignment(Pos.CENTER_LEFT);
-        banner.getStyleClass().add("profile-banner");
+        Label pages = UI.label(String.join(", ", pagesFor(Main.staffRole)), "fact");
+        pages.setWrapText(true);
+        GridPane facts = facts(new String[][]{{"Full name", Main.staffName}, {"Staff ID", Main.staffId}, {"Role", Main.staffRole}});
+        facts.addRow(3, UI.label("Can open", "muted"), pages);
+        Hyperlink change = new Hyperlink("Change your password");
+        change.setOnAction(e -> show("Password"));
+        return new VBox(24, who, facts, change);
+    }
 
-        // ----- Password: it has its own page -----
-        Button openPassword = UI.button("Change password", "lock", "primary");
-        openPassword.setOnAction(e -> { if (Main.screen() instanceof Dashboard d) d.open("Password"); });
-        VBox password = section("lock", "Password", "Change it on its own page, with a strength check as you type.",
-                new HBox(openPassword));
-
-        // ----- Appearance -----
+    Node appearance() {
         ToggleGroup theme = new ToggleGroup();
         HBox themes = new HBox(14, themeTile("Light", false, theme), themeTile("Dark", true, theme));
         CheckBox calm = new CheckBox("Reduce motion");
         calm.setSelected(UI.calm());
         calm.selectedProperty().addListener((o, a, on) -> UI.prefs.putBoolean("reduceMotion", on));
-        VBox appearance = section("sun", "Appearance", "Dark mode is easier on the eyes at night. It changes every screen at once.",
-                themes, new Separator(), option(calm, "Turns off the sliding sidebar and stops the login slideshow from changing by itself."));
+        return new VBox(22, UI.field("Theme", themes), new Separator(),
+                option(calm, "Turns off the sliding sidebar and stops the login slideshow from changing by itself."));
+    }
 
-        // ----- Sign-in -----
+    Node signIn() {
         CheckBox remember = new CheckBox("Remember my staff ID on this computer");
         remember.setSelected(UI.prefs.getBoolean("rememberId", false));
         remember.selectedProperty().addListener((o, a, on) -> {
@@ -50,61 +117,30 @@ public class SettingsView extends ScrollPane {
             if (on) UI.prefs.put("staffId", Main.staffId);
             else UI.prefs.remove("staffId");
         });
-        VBox signIn = section("shield", "Sign-in", "Your password is never saved on this computer, only your staff ID.",
-                option(remember, "The login screen fills in your staff ID, so you only type your password."));
+        return new VBox(18, option(remember, "The login screen fills in your staff ID, so you only type your password."),
+                UI.label("Your password is never saved on this computer.", "muted"));
+    }
 
-        // ----- About -----
-        GridPane facts = new GridPane(24, 10);
-        String[][] rows = {{"Version", "MediConnect 1.0"}, {"Hospital", "Philadelphia Medical Center"},
+    Node about() {
+        return facts(new String[][]{{"Version", "MediConnect 1.0"}, {"Hospital", "Philadelphia Medical Center"},
                 {"Database", DB.url + DB.NAME}, {"Java", System.getProperty("java.version")},
-                {"JavaFX", String.valueOf(System.getProperty("javafx.runtime.version"))}};
-        for (int i = 0; i < rows.length; i++) facts.addRow(i, UI.label(rows[i][0], "muted"), UI.label(rows[i][1], "fact"));
-        VBox about = section("settings", "About", "The version and where the data is kept.", facts);
+                {"JavaFX", String.valueOf(System.getProperty("javafx.runtime.version"))}});
+    }
 
-        // ----- Layout: banner on top, then two columns (one column on narrow windows) -----
-        VBox left = new VBox(16, appearance, password), right = new VBox(16, signIn, about);
-        GridPane columns = new GridPane(16, 16);
-        VBox page = new VBox(16, UI.header("Settings", "Your account and how MediConnect looks on this computer."), banner, columns);
-        page.setPadding(new Insets(0, 28, 28, 28));
-        page.getStyleClass().add("settings");
-
-        widthProperty().addListener((o, a, w) -> {
-            boolean wide = w.doubleValue() >= 1100;
-            columns.getChildren().clear();
-            columns.getColumnConstraints().clear();
-            columns.add(left, 0, 0);
-            columns.add(right, wide ? 1 : 0, wide ? 0 : 1);
-            for (int i = 0; i < (wide ? 2 : 1); i++) {
-                ColumnConstraints c = new ColumnConstraints();
-                c.setPercentWidth(wide ? 50 : 100);
-                columns.getColumnConstraints().add(c);
-            }
-            access.setVisible(w.doubleValue() >= 900);
-            access.setManaged(w.doubleValue() >= 900);
-        });
-        GridPane.setValignment(left, VPos.TOP);
-        GridPane.setValignment(right, VPos.TOP);
-        setContent(page);
-        setFitToWidth(true);
-        getStyleClass().add("form-scroll");
+    // Two columns of label and value
+    static GridPane facts(String[][] rows) {
+        GridPane g = new GridPane(32, 14);
+        for (int i = 0; i < rows.length; i++) g.addRow(i, UI.label(rows[i][0], "muted"), UI.label(rows[i][1], "fact"));
+        ColumnConstraints c = new ColumnConstraints(110);
+        g.getColumnConstraints().addAll(c, new ColumnConstraints());
+        return g;
     }
 
     static List<String> pagesFor(String role) {
         List<String> list = new java.util.ArrayList<>(List.of("Home"));
         list.addAll(Dashboard.ACCESS.getOrDefault(role, List.of()));
         list.add("Settings");
-        list.add("Password");
         return list;
-    }
-
-    // A card with a round icon, a title and a hint, then its contents
-    VBox section(String icon, String title, String hint, Node... body) {
-        HBox head = new HBox(12, UI.badge(icon, 38), Dashboard.cardTitle(title, hint));
-        head.setAlignment(Pos.CENTER_LEFT);
-        VBox card = UI.card(head);
-        card.getChildren().addAll(body);
-        card.setSpacing(18);
-        return card;
     }
 
     VBox option(CheckBox box, String hint) {

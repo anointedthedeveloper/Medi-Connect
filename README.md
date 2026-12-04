@@ -22,8 +22,7 @@ Also included:
 - **Login slideshow:** the sign-in screen shows four slides about the app with photos from `src/application/slides` (1.jpg to 4.jpg). They cross-fade every 6 seconds and pause under the mouse. A slide with no photo shows a small preview card instead. The photos are free stock photos from [Unsplash](https://unsplash.com/license).
 - **Sign-in extras:** *Remember my staff ID* (only the ID is kept on this computer, never the password), a Caps Lock warning, and *Forgot password?* help.
 - **Roles:** every staff account has a role. Administrator: everything. Doctor: patients, visits, reports. Nurse: patients, visits. Receptionist: doctors, patients, visits, billing. Accountant: billing, reports. The sidebar only shows what the role can open.
-- **Settings page:** profile banner with the pages your role can open, light or dark theme with previews, *Reduce motion*, and *Remember my staff ID*.
-- **Password page:** its own page under ACCOUNT in the sidebar, with a strength bar, a live checklist of the rules and some advice.
+- **Settings:** its own menu of pages: *Profile* (who you are and what you can open), *Password* (change it, with a strength bar and a live checklist of the rules), *Appearance* (light or dark, reduce motion), *Sign-in* (remember my staff ID) and *About*.
 - **Filters:** every list has drop-down filters next to the search box: doctors by specialization, patients by gender, age group and blood group, visits by date, doctor and first visit or follow-up, bills by date, payment and amount, staff by role.
 - **Dark mode:** from Settings or the sun/moon button in the title bar. Every colour is a variable in `style.css`, so both themes stay readable. Printed receipts stay black on white.
 - **Title bar:** a custom navy title bar (JavaFX 27 `HeaderBar`) with a menu button, the app name, the open page and who is signed in, plus the normal Windows buttons. The app opens maximised.
@@ -54,7 +53,7 @@ Also included:
 
 On the first start the app creates the `mediconnect` database and its tables (`src/application/schema.sql`), then loads sample data (`sample.sql`). Nothing needs to be set up by hand.
 
-**Login:** staff ID `S001`, password `admin123`. There is also a sample receptionist: `S002` / `welcome1`. Change the password after signing in (sidebar → *Password*).
+**Login:** staff ID `S001`, password `admin123`. There is also a sample receptionist: `S002` / `welcome1`. Change the password after signing in (sidebar → *Settings* → *Password*).
 
 If your MySQL uses a different user or password, copy `db.properties.example` to `db.properties` and edit it. That file is ignored by git.
 
@@ -84,8 +83,8 @@ IDs follow the guide's `VARCHAR(4)` size and are generated automatically: `D001`
 | `RecordView` | Reusable add / view / update / delete screen: list, form, validation, search |
 | `DoctorView`, `PatientView`, `VisitView` | Extend `RecordView` and describe their fields. `VisitView` overrides `beforeSave` to number visits |
 | `StaffView` | Staff accounts: create with a role, change role, reset password, delete (administrator only) |
-| `SettingsView` | Profile, theme, reduce motion, remember staff ID |
-| `PasswordView` | Change your own password, with a strength bar and a checklist |
+| `SettingsView` | Settings with its own menu: Profile, Password, Appearance, Sign-in, About |
+| `PasswordView` | The Password page inside Settings: strength bar and checklist |
 | `FilterBar` | The filter drop-downs above each list, working together with the search box |
 | `BillingView` | Balance, bill generation, receipt printing (`PrinterJob`) |
 | `ReportsView` | Ready-made queries shown in a table |
