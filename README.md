@@ -1,0 +1,77 @@
+# MediConnect
+
+A JavaFX + MySQL desktop application for **Philadelphia Medical Center (PMC)**. It is the case study in the Aptech *Developing JavaFX Applications* Project Guide.
+
+Staff sign in, then manage doctors, patients, patient visits and bills, and run reports. All of the data is stored in MySQL through JDBC.
+
+## Features (mapped to the guide's requirements)
+
+| # | Requirement | Where |
+|---|---|---|
+| 1 | Verification and validation of a staff member | `LoginView`: staff ID format check, hashed password check, 30-second lock after 3 wrong tries. `Dashboard`: change password |
+| 2 | A GUI menu with the options | `Dashboard`: sidebar menu |
+| 3 | Add, view, update, delete doctors and patients | `DoctorView`, `PatientView` (built on `RecordView`) |
+| 4 | Enter patient visits, diagnosis and treatment | `VisitView`: visit numbers are set automatically so follow-ups can be tracked |
+| 5 | Generate and print bills | `BillingView`: balance = visit charges minus earlier bills; part payments; printable receipt |
+| 6 | Queries (patients on a date, number of doctors, ...) | `ReportsView`: 7 ready-made reports |
+| 7 | Exit | Sidebar **Exit** (asks to confirm) |
+
+Also included: a search box on every list, column sorting (numbers sort as numbers), clear error messages for every input, and protection against deleting a doctor or patient that visits or bills still use.
+
+## Tech
+
+- Java 25+ and JavaFX 27 (JavaFX SDK at `C:\Users\anoin\JavaFX\javafx-sdk-27.0.1.1`)
+- MySQL (XAMPP / MariaDB 10.4) on `127.0.0.1:3306`, user `root`, no password
+- JDBC driver `lib/mysql-connector-j-26.10.0.jar` (included)
+- Eclipse IDE
+
+## Run it
+
+1. **Start MySQL**: open the XAMPP Control Panel and click **Start** next to MySQL.
+2. **Eclipse**: *File → Import → General → Existing Projects into Workspace*, then pick this folder.
+   - The project expects an Eclipse user library named **JavaFX** (the same one as the HelloFx project).
+   - Right-click **`MediConnect.launch` → Run As → MediConnect**. It already holds the JavaFX VM arguments.
+   - If the JavaFX SDK is somewhere else, change the path in *Run Configurations → Arguments → VM arguments*.
+3. **Without Eclipse**: double-click `run.bat`.
+
+On the first start the app creates the `mediconnect` database and its tables (`src/application/schema.sql`), then loads sample data (`sample.sql`). Nothing needs to be set up by hand.
+
+**Login:** staff ID `S001`, password `admin123`. There is also a sample receptionist: `S002` / `welcome1`. Change the password after signing in (sidebar → *Change password*).
+
+If your MySQL uses a different user or password, copy `db.properties.example` to `db.properties` and edit it. That file is ignored by git.
+
+## Database
+
+These are the 5 tables from the guide: **Staff, Doctor, Patient, PatientDetails, Bill**. There are 4 small changes, each for a reason:
+
+| Change | Why |
+|---|---|
+| `Staff.Password` is `VARCHAR(64)`, not `VARCHAR(10)` | It stores a SHA-256 hash, never the real password |
+| `Doctor.PhoneNo` is `VARCHAR(15)`, not `int` | Phone numbers overflow `int` and can start with `+` or `0` |
+| `PatientDetails.VisitDate` was added | Requirement 6 asks for patients visiting on a given date. The guide's table has no date |
+| Foreign keys on `PatientDetails` and `Bill` | A doctor or patient that is still in use can't be deleted by mistake |
+
+IDs follow the guide's `VARCHAR(4)` size and are generated automatically: `D001` doctors, `P001` patients, `V001` visits, `S001` staff. `BillID` is an `AUTO_INCREMENT` number.
+
+## Code structure (`src/application`)
+
+| Class | What it does |
+|---|---|
+| `Main` | Entry point (`extends Application`). Sets up the database, shows the login, starts maximised |
+| `DB` | Every database call: connection, `query`, `update`, `insert`, `nextId`, password `hash`. Only `PreparedStatement` is used, so there is no SQL injection |
+| `UI` | Shared helpers: tables, labels, message boxes, money format |
+| `LoginView` | Staff sign-in screen |
+| `Dashboard` | Sidebar menu, home page with today's figures, change password, log out, exit |
+| `RecordView` | Reusable add / view / update / delete screen: list, form, validation, search |
+| `DoctorView`, `PatientView`, `VisitView` | Extend `RecordView` and describe their fields. `VisitView` overrides `beforeSave` to number visits |
+| `BillingView` | Balance, bill generation, receipt printing (`PrinterJob`) |
+| `ReportsView` | Ready-made queries shown in a table |
+| `schema.sql`, `sample.sql`, `style.css` | Tables, sample data, black-and-white styling |
+
+## Architecture
+
+The app uses a two-tier design, as in the guide: the JavaFX client talks straight to the MySQL server through JDBC.
+
+```
+JavaFX screens (LoginView, Dashboard, *View)  →  DB (JDBC, PreparedStatement)  →  MySQL: mediconnect
+```

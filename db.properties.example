@@ -1,0 +1,5 @@
+# Copy this file to db.properties (same folder) only if your MySQL is not the XAMPP default.
+# db.properties is ignored by git, so your password never gets pushed.
+url=jdbc:mysql://127.0.0.1:3306/
+user=root
+password=
