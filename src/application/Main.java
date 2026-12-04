@@ -7,6 +7,8 @@ import javafx.scene.*;
 import javafx.scene.control.*;
 import javafx.scene.layout.*;
 import javafx.stage.*;
+import javafx.scene.image.ImageView;
+import javafx.scene.paint.Color;
 import javafx.util.Duration;
 
 // MediConnect: hospital management for Philadelphia Medical Center.
@@ -138,6 +140,10 @@ public class Main extends Application {
         root.getStyleClass().remove("login");
         if (login) root.getStyleClass().add("login");
         windowButtons();
+        // A bigger logo and name on the login screen, where the title bar has nothing else to show
+        Color teal = Color.web(UI.TEAL);
+        ((ImageView) brand.getChildren().get(0)).setImage(UI.logo(login ? 34 : 24, Color.WHITE, teal));
+        rail.setPadding(new Insets(0, 0, 0, login ? 22 : 12));
         if (login) {
             setPage("");
             user.getChildren().clear();

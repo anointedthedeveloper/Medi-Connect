@@ -10,12 +10,6 @@ import javafx.scene.layout.*;
 // Theme and sign-in choices are kept on this computer (UI.prefs).
 public class SettingsView extends ScrollPane {
 
-    PasswordField current = new PasswordField(), fresh = new PasswordField(), again = new PasswordField();
-    Button change = UI.button("Change password", "lock", "primary"), clear = UI.button("Clear", null);
-    Label message = new Label(" "), strengthText = UI.label("", "strength-text");
-    HBox strength = new HBox(6);
-    VBox rules = new VBox(10);
-
     SettingsView() {
         // ----- Profile banner -----
         StackPane avatar = UI.avatar(Main.staffName, 68);
@@ -33,52 +27,11 @@ public class SettingsView extends ScrollPane {
         banner.setAlignment(Pos.CENTER_LEFT);
         banner.getStyleClass().add("profile-banner");
 
-        // ----- Password -----
-        for (int i = 0; i < 4; i++) {
-            Region seg = new Region();
-            seg.getStyleClass().add("strength-seg");
-            HBox.setHgrow(seg, Priority.ALWAYS);
-            seg.setMaxWidth(Double.MAX_VALUE);
-            strength.getChildren().add(seg);
-        }
-        strength.setAlignment(Pos.CENTER_LEFT);
-        HBox strengthRow = new HBox(12, strength, strengthText);
-        strengthRow.setAlignment(Pos.CENTER_LEFT);
-        HBox.setHgrow(strength, Priority.ALWAYS);
-        strengthText.setMinWidth(70);
-
-        current.setPromptText("Your current password");
-        fresh.setPromptText("At least 6 characters");
-        again.setPromptText("The same new password");
-        VBox inputs = new VBox(16,
-                UI.field("Current password", UI.withIcon(current, "lock")),
-                new VBox(6, UI.label("New password", "caption"), UI.withIcon(fresh, "lock"), strengthRow),
-                UI.field("Type the new password again", UI.withIcon(again, "lock")));
-
-        Label rulesTitle = UI.label("Your new password needs", "caption");
-        VBox rulesBox = new VBox(12, rulesTitle, rules);
-        rulesBox.getStyleClass().add("rules-box");
-        for (javafx.beans.value.ObservableValue<String> v : List.of(current.textProperty(), fresh.textProperty(), again.textProperty()))
-            v.addListener((o, a, b) -> refresh());
-
-        GridPane body = new GridPane(24, 0);
-        body.add(inputs, 0, 0);
-        body.add(rulesBox, 1, 0);
-        ColumnConstraints c1 = new ColumnConstraints(), c2 = new ColumnConstraints();
-        c1.setPercentWidth(58);
-        c2.setPercentWidth(42);
-        body.getColumnConstraints().addAll(c1, c2);
-        GridPane.setValignment(rulesBox, VPos.TOP);
-
-        message.setWrapText(true);
-        message.setMaxWidth(Double.MAX_VALUE);
-        message.managedProperty().bind(message.visibleProperty());
-        message.setVisible(false);
-        change.setOnAction(e -> changePassword());
-        clear.setOnAction(e -> { current.clear(); fresh.clear(); again.clear(); message.setVisible(false); });
-        HBox buttons = new HBox(10, change, clear);
-        VBox password = section("lock", "Password", "Change the password you sign in with.", body, message, buttons);
-        refresh();
+        // ----- Password: it has its own page -----
+        Button openPassword = UI.button("Change password", "lock", "primary");
+        openPassword.setOnAction(e -> { if (Main.screen() instanceof Dashboard d) d.open("Password"); });
+        VBox password = section("lock", "Password", "Change it on its own page, with a strength check as you type.",
+                new HBox(openPassword));
 
         // ----- Appearance -----
         ToggleGroup theme = new ToggleGroup();
@@ -109,7 +62,7 @@ public class SettingsView extends ScrollPane {
         VBox about = section("settings", "About", "The version and where the data is kept.", facts);
 
         // ----- Layout: banner on top, then two columns (one column on narrow windows) -----
-        VBox left = new VBox(16, password), right = new VBox(16, appearance, signIn, about);
+        VBox left = new VBox(16, appearance, password), right = new VBox(16, signIn, about);
         GridPane columns = new GridPane(16, 16);
         VBox page = new VBox(16, UI.header("Settings", "Your account and how MediConnect looks on this computer."), banner, columns);
         page.setPadding(new Insets(0, 28, 28, 28));
@@ -123,16 +76,9 @@ public class SettingsView extends ScrollPane {
             columns.add(right, wide ? 1 : 0, wide ? 0 : 1);
             for (int i = 0; i < (wide ? 2 : 1); i++) {
                 ColumnConstraints c = new ColumnConstraints();
-                c.setPercentWidth(wide ? (i == 0 ? 56 : 44) : 100);
+                c.setPercentWidth(wide ? 50 : 100);
                 columns.getColumnConstraints().add(c);
             }
-            body.getChildren().remove(rulesBox);
-            body.getColumnConstraints().clear();
-            if (w.doubleValue() >= 1400 || !wide) {          // room for the checklist beside the boxes
-                body.add(rulesBox, 1, 0);
-                body.getColumnConstraints().addAll(c1, c2);
-            } else body.add(rulesBox, 0, 1);
-            body.setVgap(16);
             access.setVisible(w.doubleValue() >= 900);
             access.setManaged(w.doubleValue() >= 900);
         });
@@ -147,6 +93,7 @@ public class SettingsView extends ScrollPane {
         List<String> list = new java.util.ArrayList<>(List.of("Home"));
         list.addAll(Dashboard.ACCESS.getOrDefault(role, List.of()));
         list.add("Settings");
+        list.add("Password");
         return list;
     }
 
@@ -201,63 +148,5 @@ public class SettingsView extends ScrollPane {
         return b;
     }
 
-    // Updates the strength bar and the checklist as the user types
-    void refresh() {
-        String pw = fresh.getText();
-        int score = pw.isEmpty() ? 0 : 1;
-        if (pw.length() >= 6 && pw.matches(".*[A-Za-z].*") && pw.matches(".*\\d.*")) score = 2;
-        if (score == 2 && pw.length() >= 10) score = 3;
-        if (score == 3 && pw.matches(".*[^A-Za-z0-9].*") && pw.matches(".*[a-z].*") && pw.matches(".*[A-Z].*")) score = 4;
-        String[] names = {"", "Weak", "Fair", "Good", "Strong"};
-        String[] levels = {"", "level-1", "level-2", "level-3", "level-4"};
-        for (int i = 0; i < 4; i++) {
-            Node seg = strength.getChildren().get(i);
-            seg.getStyleClass().removeAll("level-1", "level-2", "level-3", "level-4");
-            if (i < score) seg.getStyleClass().add(levels[score]);
-        }
-        strengthText.setText(names[score]);
 
-        rules.getChildren().setAll(
-                rule("6 to 30 characters", pw.length() >= 6 && pw.length() <= 30),
-                rule("At least one letter", pw.matches(".*[A-Za-z].*")),
-                rule("At least one number", pw.matches(".*\\d.*")),
-                rule("Both new passwords match", !pw.isEmpty() && pw.equals(again.getText())),
-                rule("Different from the current one", !pw.isEmpty() && !pw.equals(current.getText())));
-    }
-
-    static HBox rule(String text, boolean met) {
-        HBox h = new HBox(10, UI.icon(met ? "check" : "close", 14), UI.label(text, "rule-text"));
-        h.setAlignment(Pos.CENTER_LEFT);
-        h.getStyleClass().addAll("rule", met ? "met" : "unmet");
-        return h;
-    }
-
-    // Checks the current password, then saves the hash of the new one
-    void changePassword() {
-        String old = current.getText(), pw = fresh.getText();
-        if (old.isEmpty()) { fail("Type your current password."); return; }
-        String problem = Dashboard.weak(pw);
-        if (problem == null && !pw.equals(again.getText())) problem = "The two new passwords don't match.";
-        if (problem == null && pw.equals(old)) problem = "The new password must be different from the current one.";
-        if (problem != null) { fail(problem); return; }
-        UI.async("Changing your password...", () -> {
-            if (DB.value("SELECT 1 FROM Staff WHERE StaffID = ? AND Password = ?", Main.staffId, DB.hash(Main.staffId, old)) == null) return false;
-            DB.update("UPDATE Staff SET Password = ? WHERE StaffID = ?", DB.hash(Main.staffId, pw), Main.staffId);
-            return true;
-        }, ok -> {
-            current.clear();
-            if (!ok) { fail("The current password is wrong."); return; }
-            fresh.clear();
-            again.clear();
-            message.setText("Password changed. Use the new one next time you sign in.");
-            message.getStyleClass().setAll("label", "alert-good");
-            message.setVisible(true);
-        }, e -> fail("Could not change the password: " + e.getMessage()));
-    }
-
-    void fail(String text) {
-        message.setText(text);
-        message.getStyleClass().setAll("label", "alert-bad");
-        message.setVisible(true);
-    }
 }

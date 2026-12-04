@@ -228,7 +228,7 @@
 
 /* ---------- Login ---------- */
 .login-form { -fx-background-color: -c-surface; }
-.login-title { -fx-font-size: 30px; -fx-font-weight: bold; -fx-text-fill: -c-text; }
+.login-title { -fx-font-size: 34px; -fx-font-weight: bold; -fx-text-fill: -c-text; }
 .login-subtitle { -fx-font-size: 14px; -fx-text-fill: -c-text-2; }
 .login-box .text-field, .login-box .password-field { -fx-pref-height: 44; -fx-font-size: 13.5px; }
 .login-box .caption { -fx-font-size: 12.5px; -fx-text-fill: -c-text; }
@@ -238,6 +238,7 @@
 .login-footer { -fx-font-size: 12px; -fx-text-fill: -c-text-3; }
 /* The title bar on the login screen: see-through, over the photo on the left and the form on the right */
 .root.login .title-bar { -fx-background-color: transparent; }
+.root.login .bar-brand { -fx-font-size: 23px; }
 .root.login .button.bar-button .icon { -fx-background-color: -c-text-2; }
 .root.login .button.bar-button:hover { -fx-background-color: -c-primary-soft; }
 .brand-dark { -fx-font-size: 18px; -fx-font-weight: bold; -fx-text-fill: -c-text; }

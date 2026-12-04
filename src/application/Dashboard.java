@@ -19,7 +19,7 @@ public class Dashboard extends BorderPane {
     String[][] pages = {{"Home", "home"}, {"Doctors", "doctor"}, {"Patients", "patients"},
                         {"Visits", "visits"}, {"Billing", "billing"}, {"Reports", "reports"}, {"Staff", "staff"}};
 
-    // Which pages each role can open (Home and Settings are open to everyone)
+    // Which pages each role can open (Home, Settings and Password are open to everyone)
     static final Map<String, List<String>> ACCESS = Map.of(
         "Administrator", List.of("Doctors", "Patients", "Visits", "Billing", "Reports", "Staff"),
         "Doctor",        List.of("Patients", "Visits", "Reports"),
@@ -46,13 +46,17 @@ public class Dashboard extends BorderPane {
             side.getChildren().add(item(b));
         }
 
-        Button settings = item(new Button("Settings", UI.icon("settings", 18))),
-               logout = item(new Button("Log out", UI.icon("logout", 18))),
+        ToggleButton settings = item(new ToggleButton("Settings", UI.icon("settings", 18))),
+                     password = item(new ToggleButton("Password", UI.icon("lock", 18)));
+        Button logout = item(new Button("Log out", UI.icon("logout", 18))),
                exit = item(new Button("Exit", UI.icon("power", 18)));
+        settings.setToggleGroup(menu);
+        password.setToggleGroup(menu);
         settings.setOnAction(e -> open("Settings"));
+        password.setOnAction(e -> open("Password"));
         logout.setOnAction(e -> Main.show(new LoginView()));
         exit.setOnAction(e -> { if (UI.confirm("Exit MediConnect?")) Platform.exit(); });
-        side.getChildren().addAll(UI.grow(), caption("ACCOUNT"), settings, logout, exit);
+        side.getChildren().addAll(UI.grow(), caption("ACCOUNT"), settings, password, logout, exit);
 
         // The menu button in the title bar folds the sidebar to icons and opens it again
         Main.onMenu = () -> { folded = !folded; fold(true); };
@@ -67,7 +71,7 @@ public class Dashboard extends BorderPane {
     }
 
     static boolean allowed(String page) {
-        return page.equals("Home") || page.equals("Settings") || ACCESS.getOrDefault(Main.staffRole, List.of()).contains(page);
+        return List.of("Home", "Settings", "Password").contains(page) || ACCESS.getOrDefault(Main.staffRole, List.of()).contains(page);
     }
 
     Label caption(String text) {
@@ -120,6 +124,7 @@ public class Dashboard extends BorderPane {
             case "Reports" -> new ReportsView();
             case "Staff" -> new StaffView();
             case "Settings" -> new SettingsView();
+            case "Password" -> new PasswordView();
             default -> home();
         };
         page.getStyleClass().add("page");
