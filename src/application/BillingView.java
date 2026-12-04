@@ -16,10 +16,11 @@ import javafx.scene.layout.*;
 // take a payment, and print the receipt. Every bill is listed on the left.
 public class BillingView extends BorderPane {
 
-    ComboBox<String> patient = new ComboBox<>(), mode = new ComboBox<>();
-    Label charges = UI.label("-"), paid = UI.label("-"), due = UI.label("-", "title"), message = new Label(" ");
+    ComboBox<String> patient = new ComboBox<>();
+    ToggleGroup mode = new ToggleGroup();
+    Label charges = UI.label("-", "mock-strong"), paid = UI.label("-", "mock-strong"), due = UI.label("-", "due-amount"), message = new Label(" ");
     TextField amount = new TextField();
-    Button generate = new Button("Generate bill");
+    Button generate = UI.button("Generate bill", "billing", "primary", "big-button");
     TableView<String[]> bills = UI.table();
     ObservableList<String[]> allBills = FXCollections.observableArrayList();
     FilteredList<String[]> shown = new FilteredList<>(allBills);
@@ -29,21 +30,16 @@ public class BillingView extends BorderPane {
 
     BillingView() {
         // Top: title and search
-        TextField search = new TextField();
-        search.setPromptText("Search bills");
-        search.setPrefWidth(280);
-        search.setMinWidth(150);
+        TextField search = UI.search("Search bills");
         search.textProperty().addListener((o, a, text) -> {
             String q = text.trim().toLowerCase();
             shown.setPredicate(row -> q.isEmpty() || Arrays.stream(row).anyMatch(v -> v != null && v.toLowerCase().contains(q)));
         });
-        HBox top = new HBox(12, UI.label("Billing", "page-title"), UI.grow(), search);
-        top.setAlignment(Pos.CENTER_LEFT);
-        top.getStyleClass().add("page-head");
+        HBox top = UI.header("Billing", "Take payments against a patient's visits and print receipts.", UI.withIcon(search, "search"));
 
         // Left: all bills. Double-click one (or use the button) to see and print the receipt.
         bills.setItems(shown);
-        Button receipt = new Button("View / print receipt");
+        Button receipt = UI.button("View / print receipt", "print");
         receipt.setOnAction(e -> {
             String[] row = bills.getSelectionModel().getSelectedItem();
             if (row == null) fail("Pick a bill from the list first.");
@@ -54,23 +50,43 @@ public class BillingView extends BorderPane {
             row.setOnMouseClicked(e -> { if (e.getClickCount() == 2 && !row.isEmpty()) receipt(row.getItem()[0]); });
             return row;
         });
-        left = new VBox(10, bills, receipt);
+        HBox listHead = new HBox(10, Dashboard.cardTitle("All bills", "Double-click a bill to open its receipt"), UI.grow(), receipt);
+        listHead.setAlignment(Pos.CENTER_LEFT);
+        left = UI.card(listHead, bills);
         VBox.setVgrow(bills, Priority.ALWAYS);
 
         // Right: new bill form
         patient.setMaxWidth(Double.MAX_VALUE);
+        patient.setPromptText("Choose a patient");
+        patient.setVisibleRowCount(10);
         patient.valueProperty().addListener((o, a, v) -> showBalance());
-        mode.getItems().addAll("Cash", "Card", "Cheque", "Online");
-        mode.setValue("Cash");
-        mode.setMaxWidth(Double.MAX_VALUE);
-        generate.getStyleClass().add("primary");
+
+        HBox modes = new HBox();                    // Cash | Card | Cheque | Online
+        modes.getStyleClass().add("segmented");
+        for (String m : List.of("Cash", "Card", "Cheque", "Online")) {
+            ToggleButton t = new ToggleButton(m);
+            t.setToggleGroup(mode);
+            t.setUserData(m);
+            t.setMaxWidth(Double.MAX_VALUE);
+            HBox.setHgrow(t, Priority.ALWAYS);
+            modes.getChildren().add(t);
+        }
+        mode.selectToggle(mode.getToggles().get(0));
+        mode.selectedToggleProperty().addListener((o, a, t) -> { if (t == null) mode.selectToggle(a); });   // always one picked
+
         generate.setMaxWidth(Double.MAX_VALUE);
         generate.setOnAction(e -> generate());
         message.setWrapText(true);
-        VBox totals = new VBox(6, line("Total charges", charges), line("Already paid", paid), new Separator(), line("Balance due", due));
-        VBox form = new VBox(10, UI.label("New bill", "title"), UI.field("Patient", patient), totals,
-                UI.field("Amount to pay ($)", amount), UI.field("Mode of payment", mode), generate, message);
-        form.getStyleClass().add("form");
+        message.setMaxWidth(Double.MAX_VALUE);
+        message.managedProperty().bind(message.visibleProperty());
+        message.setVisible(false);
+
+        VBox balance = new VBox(8, UI.label("BALANCE DUE", "side-caption"), due, new Separator(),
+                line("Total charges", charges), line("Already paid", paid));
+        balance.getStyleClass().add("balance");
+        VBox form = new VBox(14, Dashboard.cardTitle("New bill", "Pick a patient to see what they owe."), UI.field("Patient", patient), balance,
+                UI.field("Amount to pay ($)", UI.withIcon(amount, "card")), UI.field("Mode of payment", modes), message, generate);
+        form.getStyleClass().addAll("card", "form");
         side = new ScrollPane(form);
         side.setFitToWidth(true);
         side.getStyleClass().add("form-scroll");
@@ -78,19 +94,24 @@ public class BillingView extends BorderPane {
         setTop(top);
         setCenter(left);
         setRight(side);
-        BorderPane.setMargin(left, new Insets(0, 16, 16, 24));
 
         // Responsive: the form moves under the list on narrow windows
         widthProperty().addListener((o, a, w) -> {
             boolean narrow = w.doubleValue() < 900;
             if (narrow && getRight() == side) { setRight(null); setBottom(side); }
             else if (!narrow && getBottom() == side) { setBottom(null); setRight(side); }
-            side.setPrefWidth(narrow ? w.doubleValue() : Math.max(320, Math.min(420, w.doubleValue() * 0.3)));
-            side.setPrefHeight(narrow ? Math.max(260, getHeight() * 0.45) : Region.USE_COMPUTED_SIZE);
+            BorderPane.setMargin(left, narrow ? new Insets(0, 20, 12, 20) : new Insets(0, 16, 24, 28));
+            side.setPadding(narrow ? new Insets(0, 20, 20, 20) : new Insets(0, 28, 24, 0));
+            side.setPrefWidth(narrow ? w.doubleValue() : Math.max(340, Math.min(440, w.doubleValue() * 0.32)));
+            side.setPrefHeight(narrow ? Math.max(300, getHeight() * 0.5) : Region.USE_COMPUTED_SIZE);
         });
 
         showBalance();
         load(null);
+    }
+
+    String modeValue() {
+        return mode.getSelectedToggle() == null ? null : (String) mode.getSelectedToggle().getUserData();
     }
 
     HBox line(String caption, Label value) {
@@ -154,7 +175,7 @@ public class BillingView extends BorderPane {
             boolean owes = owed.signum() > 0;
             amount.setText(owes ? owed.setScale(2).toPlainString() : "");
             generate.setDisable(!owes);
-            if (owes) message.setText(" ");
+            if (owes) message.setVisible(false);
             else ok("Nothing to pay: this patient has no unpaid charges.");
         }, e -> fail("Could not work out the balance: " + e.getMessage()));
     }
@@ -168,9 +189,9 @@ public class BillingView extends BorderPane {
         if (pay.signum() <= 0) { fail("The amount must be more than 0."); return; }
         if (pay.scale() > 2) { fail("The amount can have at most 2 decimal places."); return; }
         if (pay.compareTo(owed) > 0) { fail("The amount can't be more than the balance due (" + UI.money(owed) + ")."); return; }
-        if (mode.getValue() == null) { fail("Pick a mode of payment."); return; }
-        if (!UI.confirm("Create a bill of " + UI.money(pay) + " for " + patient.getValue() + ", paid by " + mode.getValue().toLowerCase() + "?")) return;
-        String how = mode.getValue();
+        String how = modeValue();
+        if (how == null) { fail("Pick a mode of payment."); return; }
+        if (!UI.confirm("Create a bill of " + UI.money(pay) + " for " + patient.getValue() + ", paid by " + how.toLowerCase() + "?")) return;
         UI.async("Creating the bill...", () -> {
             if (pay.compareTo(balance(id)[2]) > 0)       // checked again in case something changed meanwhile
                 throw new IllegalStateException("The balance changed. Please check the amount again.");
@@ -189,20 +210,24 @@ public class BillingView extends BorderPane {
             r -> {
                 if (r.rows().isEmpty()) { fail("Bill " + billId + " was not found."); return; }
                 String[] b = r.rows().get(0);
-                VBox paper = new VBox(8,
-                    UI.brand(28, "title"),
-                    UI.label("Philadelphia Medical Center  ·  Payment receipt", "muted"),
-                    new Separator(),
-                    line("Bill number", new Label(b[0])),
+                HBox band = new HBox(12, new javafx.scene.image.ImageView(UI.logo(36)),
+                        new VBox(1, UI.label("MediConnect", "receipt-brand"), UI.label("Philadelphia Medical Center", "receipt-sub")),
+                        UI.grow(), new VBox(1, UI.label("RECEIPT", "receipt-sub"), UI.label("No. " + b[0], "receipt-brand")));
+                band.setAlignment(Pos.CENTER_LEFT);
+                band.getStyleClass().add("receipt-band");
+                HBox total = line("Amount paid", UI.label(UI.money(b[5]), "receipt-total"));
+                total.getStyleClass().add("receipt-sum");
+                VBox body = new VBox(10,
                     line("Date", new Label(b[1])),
                     line("Patient", new Label(b[3] + " (" + b[2] + ")")),
                     line("Address", new Label(b[4])),
                     line("Paid by", new Label(b[6])),
-                    new Separator(),
-                    line("Amount paid", UI.label(UI.money(b[5]), "tile-value")),
-                    UI.label("Printed by " + Main.staffName, "muted"));
+                    total,
+                    UI.label("Received by " + Main.staffName + ". Thank you, and get well soon.", "muted"));
+                body.setPadding(new Insets(20, 24, 22, 24));
+                VBox paper = new VBox(band, body);
                 paper.getStyleClass().add("receipt");
-                paper.setPrefWidth(420);
+                paper.setPrefWidth(440);
 
                 Dialog<ButtonType> d = new Dialog<>();
                 d.setTitle("Receipt for bill " + b[0]);
@@ -231,11 +256,13 @@ public class BillingView extends BorderPane {
 
     void ok(String text) {
         message.setText(text);
-        message.getStyleClass().setAll("label", "good");
+        message.getStyleClass().setAll("label", "alert-good");
+        message.setVisible(true);
     }
 
     void fail(String text) {
         message.setText(text);
-        message.getStyleClass().setAll("label", "bad");
+        message.getStyleClass().setAll("label", "alert-bad");
+        message.setVisible(true);
     }
 }

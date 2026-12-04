@@ -29,77 +29,87 @@ public class RecordView extends BorderPane {
     // What one load from the database brings back: the lookup lists and the records
     record Loaded(Map<String, List<String>> lookups, DB.Result records) { }
 
-    String title, singular, table, prefix, select, key;
+    String title, singular, tableName, prefix, select, key;
     Field[] fields;
     Map<String, Control> inputs = new LinkedHashMap<>();
     ObservableList<String[]> data = FXCollections.observableArrayList();
     FilteredList<String[]> filtered = new FilteredList<>(data);
     TableView<String[]> list = UI.table();
     String[] columns = {};
-    ScrollPane side;
-    Label formTitle = UI.label("", "title"), count = UI.label("", "muted"), message = new Label(" ");
-    Button add = new Button("Add"), update = new Button("Update"), delete = new Button("Delete"), clear = new Button("Clear");
+    VBox side;
+    VBox listCard;
+    Label formTitle = UI.label("", "card-title"), formHint = UI.label("", "muted"), count = UI.label("", "count"), message = new Label(" ");
+    Button add = UI.button("Add", "plus", "primary"), update = UI.button("Save changes", "check", "primary"),
+           delete = UI.button("Delete", "delete", "danger"), clear = UI.button("Clear", null);
 
     RecordView(String title, String singular, String table, String prefix, String select, Field... fields) {
         this.title = title;
         this.singular = singular;
-        this.table = table;
+        this.tableName = table;
         this.prefix = prefix;
         this.select = select;
         this.fields = fields;
         key = fields[0].column();
 
-        // Top: title, record count and search
-        TextField search = new TextField();
-        search.setPromptText("Search " + title.toLowerCase());
-        search.setPrefWidth(280);
-        search.setMinWidth(150);
+        // Top: title, search and a New button
+        TextField search = UI.search("Search " + title.toLowerCase());
         search.textProperty().addListener((o, a, text) -> {
             String q = text.trim().toLowerCase();
             filtered.setPredicate(row -> q.isEmpty() || Arrays.stream(row).anyMatch(v -> v != null && v.toLowerCase().contains(q)));
             showCount();
         });
-        HBox top = new HBox(12, UI.label(title, "page-title"), UI.grow(), count, search);
-        top.setAlignment(Pos.CENTER_LEFT);
-        top.getStyleClass().add("page-head");
+        Button fresh = UI.button("New " + singular, "plus", "primary");
+        fresh.setOnAction(e -> { clearForm(); hideMessage(); inputs.values().stream().filter(c -> !(c instanceof TextField t && !t.isEditable())).findFirst().ifPresent(Control::requestFocus); });
+        HBox top = UI.header(title, "Add, find and update " + title.toLowerCase() + ". Click a row to edit it.", UI.withIcon(search, "search"), fresh);
 
-        // Left: the records. Click one to edit it.
+        // Left: the records in a card. Click one to edit it.
         SortedList<String[]> sorted = new SortedList<>(filtered);
         sorted.comparatorProperty().bind(list.comparatorProperty());
         list.setItems(sorted);
         list.setTableMenuButtonVisible(true);     // the + in the header shows or hides columns
         list.getSelectionModel().selectedItemProperty().addListener((o, a, row) -> { if (row != null) edit(row); });
+        HBox listHead = new HBox(10, UI.label("All " + title.toLowerCase(), "card-title"), count);
+        listHead.setAlignment(Pos.CENTER_LEFT);
+        listCard = UI.card(listHead, list);
+        VBox.setVgrow(list, Priority.ALWAYS);
 
-        // Right: the form
-        VBox form = new VBox(10, formTitle);
+        // Right: the form in a card. The fields scroll; the message and buttons always stay in view.
+        VBox form = new VBox(14);
         for (Field f : fields) {
             Control c = input(f);
             c.setMaxWidth(Double.MAX_VALUE);
             inputs.put(f.column(), c);
             form.getChildren().add(UI.field(f.label() + (f.type().endsWith("?") ? " (optional)" : ""), c));
         }
-        add.getStyleClass().add("primary");
+        add.setText("Add " + singular);
         add.setOnAction(e -> save(true));
         update.setOnAction(e -> save(false));
         delete.setOnAction(e -> delete());
-        clear.setOnAction(e -> { clearForm(); message.setText(" "); });
-        HBox buttons = new HBox(6, add, update, delete, clear);
-        for (Node b : buttons.getChildren()) HBox.setHgrow(b, Priority.ALWAYS);
+        clear.setOnAction(e -> { clearForm(); hideMessage(); });
+        HBox buttons = new HBox(8, add, update, delete, clear);
         for (Button b : new Button[]{add, update, delete, clear}) {
+            HBox.setHgrow(b, Priority.ALWAYS);
             b.setMaxWidth(Double.MAX_VALUE);
             b.setMinWidth(Region.USE_PREF_SIZE);
+            b.managedProperty().bind(b.visibleProperty());
         }
         message.setWrapText(true);
-        form.getChildren().addAll(buttons, message);
-        form.getStyleClass().add("form");
-        side = new ScrollPane(form);
-        side.setFitToWidth(true);
-        side.getStyleClass().add("form-scroll");
+        message.setMaxWidth(Double.MAX_VALUE);
+        message.managedProperty().bind(message.visibleProperty());
+        hideMessage();
+        form.setPadding(new Insets(0, 12, 4, 0));
+        ScrollPane scroll = new ScrollPane(form);
+        scroll.setFitToWidth(true);
+        scroll.getStyleClass().add("form-scroll");
+        VBox.setVgrow(scroll, Priority.ALWAYS);
+        VBox card = UI.card(new VBox(2, formTitle, formHint), scroll, message, buttons);
+        card.getStyleClass().add("form");
+        VBox.setVgrow(card, Priority.ALWAYS);
+        side = new VBox(card);
 
         setTop(top);
-        setCenter(list);
+        setCenter(listCard);
         setRight(side);
-        BorderPane.setMargin(list, new Insets(0, 16, 16, 24));
 
         // Responsive: the form sits on the right on wide windows and moves under the list on narrow ones
         widthProperty().addListener((o, a, w) -> arrange(w.doubleValue()));
@@ -113,14 +123,14 @@ public class RecordView extends BorderPane {
         if (narrow && getRight() == side) {
             setRight(null);
             setBottom(side);
-            BorderPane.setMargin(list, new Insets(0, 16, 12, 16));
         } else if (!narrow && getBottom() == side) {
             setBottom(null);
             setRight(side);
-            BorderPane.setMargin(list, new Insets(0, 16, 16, 24));
         }
-        side.setPrefWidth(narrow ? width : Math.max(320, Math.min(420, width * 0.3)));
-        side.setPrefHeight(narrow ? Math.max(260, getHeight() * 0.45) : Region.USE_COMPUTED_SIZE);
+        BorderPane.setMargin(listCard, narrow ? new Insets(0, 20, 12, 20) : new Insets(0, 16, 24, 28));
+        side.setPadding(narrow ? new Insets(0, 20, 20, 20) : new Insets(0, 28, 24, 0));
+        side.setPrefWidth(narrow ? width : Math.max(340, Math.min(440, width * 0.32)));
+        side.setPrefHeight(narrow ? Math.max(280, getHeight() * 0.45) : Region.USE_COMPUTED_SIZE);
     }
 
     // ---------- Inputs ----------
@@ -250,14 +260,14 @@ public class RecordView extends BorderPane {
         UI.async("Saving " + singular + "...", () -> {
             beforeSave(values, isNew);
             List<Object> args = new ArrayList<>(values.values());
-            String id = isNew ? DB.nextId(table, key, prefix) : current;
+            String id = isNew ? DB.nextId(tableName, key, prefix) : current;
             if (isNew) {
                 args.add(0, id);
-                DB.update("INSERT INTO " + table + " (" + key + ", " + String.join(", ", values.keySet()) + ") VALUES ("
+                DB.update("INSERT INTO " + tableName + " (" + key + ", " + String.join(", ", values.keySet()) + ") VALUES ("
                         + "?, ".repeat(values.size()) + "?)", args.toArray());
             } else {
                 args.add(id);
-                DB.update("UPDATE " + table + " SET " + String.join(" = ?, ", values.keySet()) + " = ? WHERE " + key + " = ?", args.toArray());
+                DB.update("UPDATE " + tableName + " SET " + String.join(" = ?, ", values.keySet()) + " = ? WHERE " + key + " = ?", args.toArray());
             }
             return id;
         }, id -> refresh(() -> {
@@ -270,7 +280,7 @@ public class RecordView extends BorderPane {
         String id = read(inputs.get(key));
         if (id.isEmpty()) return;
         if (!UI.confirm("Delete " + singular + " " + id + "? This can't be undone.")) return;
-        UI.async("Deleting " + singular + "...", () -> DB.update("DELETE FROM " + table + " WHERE " + key + " = ?", id),
+        UI.async("Deleting " + singular + "...", () -> DB.update("DELETE FROM " + tableName + " WHERE " + key + " = ?", id),
             n -> refresh(() -> {
                 clearForm();
                 ok("Deleted " + singular + " " + id + ".");
@@ -326,19 +336,27 @@ public class RecordView extends BorderPane {
             if (i >= 0) write(inputs.get(f.column()), row[i]);
         }
         formTitle.setText("Edit " + singular + " " + read(inputs.get(key)));
-        add.setDisable(true);
-        update.setDisable(false);
-        delete.setDisable(false);
-        message.setText(" ");
+        formHint.setText("Change the details, then save. Clear starts a new one.");
+        editing(true);
+        hideMessage();
     }
 
     void clearForm() {
         list.getSelectionModel().clearSelection();
         for (Field f : fields) write(inputs.get(f.column()), f.kind().equals("date") ? LocalDate.now().toString() : "");
         formTitle.setText("New " + singular);
-        add.setDisable(false);
-        update.setDisable(true);
-        delete.setDisable(true);
+        formHint.setText("Fill in the details, then click Add " + singular + ".");
+        editing(false);
+    }
+
+    // New record: only Add and Clear. Editing: Save changes, Delete and Clear.
+    void editing(boolean on) {
+        add.setDisable(on);
+        update.setDisable(!on);
+        delete.setDisable(!on);
+        add.setVisible(!on);
+        update.setVisible(on);
+        delete.setVisible(on);
     }
 
     void select(String id) {
@@ -353,16 +371,23 @@ public class RecordView extends BorderPane {
     }
 
     void showCount() {
-        count.setText(filtered.size() == data.size() ? data.size() + " records" : filtered.size() + " of " + data.size());
+        count.setText(filtered.size() == data.size() ? String.valueOf(data.size()) : filtered.size() + " of " + data.size());
     }
 
     void ok(String text) {
         message.setText(text);
-        message.getStyleClass().setAll("label", "good");
+        message.getStyleClass().setAll("label", "alert-good");
+        message.setVisible(true);
     }
 
     void fail(String text) {
         message.setText(text);
-        message.getStyleClass().setAll("label", "bad");
+        message.getStyleClass().setAll("label", "alert-bad");
+        message.setVisible(true);
+    }
+
+    void hideMessage() {
+        message.setText(" ");
+        message.setVisible(false);
     }
 }

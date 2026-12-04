@@ -2,34 +2,51 @@ package application;
 
 import javafx.animation.PauseTransition;
 import javafx.application.*;
-import javafx.geometry.Pos;
+import javafx.geometry.*;
 import javafx.scene.*;
 import javafx.scene.control.*;
 import javafx.scene.layout.*;
-import javafx.stage.Stage;
+import javafx.stage.*;
 import javafx.util.Duration;
 
 // MediConnect: hospital management for Philadelphia Medical Center.
-// Start here. It shows the login screen and prepares the database in the background.
+// Start here. It builds the window (with a green title bar), shows the login screen
+// and prepares the database in the background.
 public class Main extends Application {
 
-    static Stage stage;                        // the one window, shared by every screen
-    static String staffId, staffName;          // who is signed in
+    static Stage stage;                          // the one window, shared by every screen
+    static String staffId, staffName;            // who is signed in
 
-    static StackPane root = new StackPane();   // layer 0: the current screen, layer 1: the loading spinner
+    static BorderPane root = new BorderPane();   // top: title bar, centre: content
+    static StackPane content = new StackPane();  // layer 0: the current screen, layer 1: the loading spinner
     static StackPane loader;
-    static Label loaderText = new Label();
-    static int busy;                           // how many background jobs are running
+    static Label loaderText = new Label(), pageTitle = UI.label("", "bar-title");
+    static HBox user = new HBox(8), rail = new HBox();
+    static int busy;                             // how many background jobs are running
     static PauseTransition fadeIn = new PauseTransition(Duration.millis(180));
 
     @Override
     public void start(Stage window) {
         stage = window;
 
-        // Loading spinner. It blocks clicks at once but only becomes visible if the job takes a moment,
-        // so quick jobs don't flash.
+        // Title bar: our own green bar with the real Windows minimise / maximise / close buttons (JavaFX 27)
+        window.initStyle(StageStyle.EXTENDED);
+        HeaderBar.setSystemColorScheme(window, ColorScheme.DARK);   // white window buttons on green
+        HeaderBar.setSystemButtonHeight(window, 44);
+        rail = UI.brand(20, "bar-brand");
+        rail.setPadding(new Insets(0, 0, 0, 16));
+        rail.setPrefWidth(240);
+        user.setAlignment(Pos.CENTER_RIGHT);
+        HeaderBar bar = new HeaderBar(rail, pageTitle, user);
+        HeaderBar.setAlignment(pageTitle, Pos.CENTER_LEFT);
+        HeaderBar.setMargin(pageTitle, new Insets(0, 0, 0, 28));
+        HeaderBar.setMargin(user, new Insets(0, 14, 0, 0));
+        bar.getStyleClass().add("title-bar");
+        bar.setPrefHeight(44);
+
+        // Loading spinner. It blocks clicks at once but only becomes visible if the job takes a moment.
         ProgressIndicator spinner = new ProgressIndicator();
-        spinner.setMaxSize(48, 48);
+        spinner.setMaxSize(46, 46);
         VBox box = new VBox(12, spinner, loaderText);
         box.setAlignment(Pos.CENTER);
         box.getStyleClass().add("loader-card");
@@ -38,18 +55,22 @@ public class Main extends Application {
         loader.getStyleClass().add("loader");
         loader.setVisible(false);
         fadeIn.setOnFinished(e -> loader.setOpacity(1));
-        root.getChildren().addAll(new LoginView(), loader);
 
-        Scene scene = new Scene(root, 1200, 760);
+        content.getChildren().addAll(new LoginView(), loader);
+        root.setTop(bar);
+        root.setCenter(content);
+
+        Scene scene = new Scene(root, 1280, 800);
         var css = Main.class.getResource("style.css");   // skipped if not found
         if (css != null) scene.getStylesheets().add(css.toExternalForm());
-        window.getIcons().addAll(UI.icon(16), UI.icon(32), UI.icon(48), UI.icon(128));
+        window.getIcons().addAll(UI.logo(16), UI.logo(32), UI.logo(48), UI.logo(128));
         window.setTitle("MediConnect");
         window.setScene(scene);
-        window.setMinWidth(760);
-        window.setMinHeight(540);
+        window.setMinWidth(780);
+        window.setMinHeight(560);
         window.setMaximized(true);
         window.show();
+        Platform.runLater(() -> window.setMaximized(true));   // make sure it opens maximised
         connect();
     }
 
@@ -71,7 +92,31 @@ public class Main extends Application {
 
     // Swaps the whole window to another screen (login, dashboard)
     static void show(Parent screen) {
-        root.getChildren().set(0, screen);
+        content.getChildren().set(0, screen);
+        if (screen instanceof LoginView) {
+            setPage("");
+            user.getChildren().clear();
+        }
+    }
+
+    static Parent screen() {
+        return (Parent) content.getChildren().get(0);
+    }
+
+    // Title bar: the open page's name, and who is signed in
+    static void setPage(String name) {
+        pageTitle.setText(name);
+    }
+
+    static void setUser(String name, String id) {
+        VBox text = new VBox(0, UI.label(name, "bar-user"), UI.label("Staff " + id, "bar-sub"));
+        text.setAlignment(Pos.CENTER_RIGHT);
+        user.getChildren().setAll(text, UI.avatar(name, 30));
+    }
+
+    // Keeps the brand area of the title bar as wide as the sidebar below it
+    static void setRail(double width) {
+        rail.setPrefWidth(width);
     }
 
     static void busy(String message) {

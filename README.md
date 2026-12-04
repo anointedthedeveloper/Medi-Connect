@@ -17,8 +17,11 @@ Staff sign in, then manage doctors, patients, patient visits and bills, and run 
 | 7 | Exit | Sidebar **Exit** (asks to confirm) |
 
 Also included:
+- **Login slideshow:** the sign-in screen shows four slides about the app (they change every 5 seconds and pause under the mouse).
+- **Green title bar:** a custom title bar (JavaFX 27 `HeaderBar`) with the app name, the open page and who is signed in, plus the normal Windows buttons. The app opens maximised.
+- **Card layout with icons:** sidebar icons, a home page with figures and a busiest-departments chart, list and form cards, a segmented payment picker and a printable receipt with a green header.
 - **Loading spinner:** all database work runs on a background thread, so the window never freezes. A spinner shows if a job takes a moment.
-- **Responsive layout:** forms move under the lists on narrow windows, home tiles reflow, the sidebar slims down, and the login side panel hides on small screens.
+- **Responsive layout:** forms move under the lists on narrow windows, home tiles reflow, the sidebar slims down, and the login slideshow hides on small screens.
 - **Green medical theme** and a placeholder app icon (a white cross on green), drawn in code until the real logo is ready.
 - A search box on every list, column sorting (numbers sort as numbers), and tables that size columns to their content.
 - Clear error messages for every input, and protection against deleting a doctor or patient that visits or bills still use.
@@ -64,8 +67,8 @@ IDs follow the guide's `VARCHAR(4)` size and are generated automatically: `D001`
 |---|---|
 | `Main` | Entry point (`extends Application`). Shows the login, sets up the database in the background, owns the loading spinner, starts maximised |
 | `DB` | Every database call: connection, `query`, `update`, `insert`, `nextId`, password `hash`. Only `PreparedStatement` is used, so there is no SQL injection |
-| `UI` | Shared helpers: background work (`async`), tables, labels, message boxes, money format, the app icon |
-| `LoginView` | Staff sign-in screen |
+| `UI` | Shared helpers: background work (`async`), icons, cards, page headers, tables, message boxes, money format, the app icon |
+| `LoginView` | Staff sign-in screen with the slideshow |
 | `Dashboard` | Sidebar menu, home page with today's figures, change password, log out, exit |
 | `RecordView` | Reusable add / view / update / delete screen: list, form, validation, search |
 | `DoctorView`, `PatientView`, `VisitView` | Extend `RecordView` and describe their fields. `VisitView` overrides `beforeSave` to number visits |
