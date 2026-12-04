@@ -35,6 +35,11 @@ Also included:
 - A search box on every list, column sorting (numbers sort as numbers), and tables that size columns to their content.
 - Clear error messages for every input, and protection against deleting a doctor or patient that visits or bills still use.
 
+## Design
+
+- [docs/MediConnect-UI-UX.pdf](docs/MediConnect-UI-UX.pdf): the UI/UX document (principles, colours, type, every screen, small windows, user flows).
+- [Figma file](https://www.figma.com/design/6jbTTUgFcWmA4QtAwih7sG): colour variables (light and dark), text styles, building blocks and all screens.
+
 ## Tech
 
 - Java 25+ and JavaFX 27 (JavaFX SDK at `C:\Users\anoin\JavaFX\javafx-sdk-27.0.1.1`)
