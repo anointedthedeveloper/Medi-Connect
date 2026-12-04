@@ -10,6 +10,9 @@ import javafx.scene.layout.*;
 public class StaffView extends BorderPane {
 
     TableView<String[]> list = UI.table();
+    javafx.collections.ObservableList<String[]> all = javafx.collections.FXCollections.observableArrayList();
+    javafx.collections.transformation.FilteredList<String[]> shown = new javafx.collections.transformation.FilteredList<>(all);
+    FilterBar filters = new FilterBar(shown, FilterBar.values("Role", "Role"));
     TextField id = new TextField(), name = new TextField();
     PasswordField password = new PasswordField(), again = new PasswordField();
     ComboBox<String> role = new ComboBox<>();
@@ -20,13 +23,17 @@ public class StaffView extends BorderPane {
            delete = UI.button("Delete", "delete", "danger"), clear = UI.button("Clear", null);
 
     StaffView() {
-        HBox top = UI.header("Staff", "Create sign-in accounts for the people who use MediConnect.");
+        TextField search = UI.search("Search staff");
+        search.textProperty().addListener((o, a, text) -> filters.setQuery(text));
+        filters.changed = () -> count.setText(shown.size() == all.size() ? String.valueOf(all.size()) : shown.size() + " of " + all.size());
+        list.setItems(shown);
+        HBox top = UI.header("Staff", "Create sign-in accounts for the people who use MediConnect.", UI.withIcon(search, "search"));
 
         // Left: every account. Click one to reset its password or delete it.
         list.getSelectionModel().selectedItemProperty().addListener((o, a, row) -> { if (row != null) pick(row); });
         HBox listHead = new HBox(10, UI.label("All staff", "card-title"), count);
         listHead.setAlignment(Pos.CENTER_LEFT);
-        VBox listCard = UI.card(listHead, list);
+        VBox listCard = UI.card(listHead, filters, list);
         VBox.setVgrow(list, Priority.ALWAYS);
 
         // Right: the form
@@ -39,6 +46,7 @@ public class StaffView extends BorderPane {
         role.valueProperty().addListener((o, a, r) -> access.setText(r == null ? ""
                 : "Can open: Home, " + String.join(", ", Dashboard.ACCESS.get(r)) + ", Settings"));
         access.setWrapText(true);
+        formHint.setWrapText(true);
         message.setWrapText(true);
         message.setMaxWidth(Double.MAX_VALUE);
         message.managedProperty().bind(message.visibleProperty());
@@ -81,8 +89,10 @@ public class StaffView extends BorderPane {
 
     void load(Runnable after) {
         UI.async("Loading staff...", () -> DB.query("SELECT StaffID, StaffName AS Name, Role FROM Staff ORDER BY StaffID"), r -> {
-            UI.show(list, r);
-            count.setText(String.valueOf(r.rows().size()));
+            if (list.getColumns().isEmpty()) UI.columns(list, r.columns());
+            all.setAll(r.rows());
+            filters.setColumns(r.columns());
+            UI.fit(list);
             if (after != null) after.run();
         }, e -> fail("Could not load staff: " + e.getMessage()));
     }

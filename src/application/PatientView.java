@@ -1,5 +1,7 @@
 package application;
 
+import java.util.function.Predicate;
+
 // Add, view, update and delete patients
 public class PatientView extends RecordView {
 
@@ -14,5 +16,8 @@ public class PatientView extends RecordView {
             new Field("BloodGroup", "Blood group", "choice?", 4, "A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"),
             new Field("Weight", "Weight (kg)", "decimal?", 500),
             new Field("Height", "Height (cm)", "decimal?", 300));
+        addFilters(FilterBar.of("Gender", "Gender", "Male", (Predicate<String>) "M"::equals, "Female", (Predicate<String>) "F"::equals),
+            FilterBar.ranges("Age", "Age", "0-17", "18-39", "40-64", "65-"),
+            FilterBar.values("Blood group", "BloodGroup"));
     }
 }

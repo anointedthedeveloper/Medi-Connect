@@ -24,6 +24,8 @@ public class BillingView extends BorderPane {
     TableView<String[]> bills = UI.table();
     ObservableList<String[]> allBills = FXCollections.observableArrayList();
     FilteredList<String[]> shown = new FilteredList<>(allBills);
+    FilterBar filters = new FilterBar(shown, FilterBar.dates("Date", "BillDate"), FilterBar.values("Payment", "ModeOfPayment"),
+            FilterBar.ranges("Amount", "BillAmount", "0-99", "100-499", "500-"));
     BigDecimal owed = BigDecimal.ZERO;
     VBox left;
     ScrollPane side;
@@ -31,10 +33,7 @@ public class BillingView extends BorderPane {
     BillingView() {
         // Top: title and search
         TextField search = UI.search("Search bills");
-        search.textProperty().addListener((o, a, text) -> {
-            String q = text.trim().toLowerCase();
-            shown.setPredicate(row -> q.isEmpty() || Arrays.stream(row).anyMatch(v -> v != null && v.toLowerCase().contains(q)));
-        });
+        search.textProperty().addListener((o, a, text) -> filters.setQuery(text));
         HBox top = UI.header("Billing", "Take payments against a patient's visits and print receipts.", UI.withIcon(search, "search"));
 
         // Left: all bills. Double-click one (or use the button) to see and print the receipt.
@@ -52,7 +51,7 @@ public class BillingView extends BorderPane {
         });
         HBox listHead = new HBox(10, Dashboard.cardTitle("All bills", "Double-click a bill to open its receipt"), UI.grow(), receipt);
         listHead.setAlignment(Pos.CENTER_LEFT);
-        left = UI.card(listHead, bills);
+        left = UI.card(listHead, filters, bills);
         VBox.setVgrow(bills, Priority.ALWAYS);
 
         // Right: new bill form
@@ -139,6 +138,7 @@ public class BillingView extends BorderPane {
             }
             if (bills.getColumns().isEmpty()) UI.columns(bills, r.columns());
             allBills.setAll(r.rows());
+            filters.setColumns(r.columns());
             UI.fit(bills);
             if (after != null) after.run();
         }, e -> fail("Could not load bills: " + e.getMessage()));

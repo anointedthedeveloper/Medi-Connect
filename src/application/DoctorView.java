@@ -1,5 +1,7 @@
 package application;
 
+import java.util.function.Predicate;
+
 // Add, view, update and delete doctors
 public class DoctorView extends RecordView {
 
@@ -13,5 +15,7 @@ public class DoctorView extends RecordView {
                 "Ophthalmology", "Orthopaedics", "Paediatrics", "Psychiatry", "Radiology", "Surgery"),
             new Field("PhoneNo", "Phone number", "phone", 15),
             new Field("EmailID", "E-mail", "email?", 30));
+        addFilters(FilterBar.values("Specialization", "Specialization"),
+            FilterBar.of("E-mail", "EmailID", "Has e-mail", (Predicate<String>) v -> !v.isBlank()));
     }
 }

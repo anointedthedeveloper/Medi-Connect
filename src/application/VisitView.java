@@ -2,6 +2,7 @@ package application;
 
 import java.sql.SQLException;
 import java.util.Map;
+import java.util.function.Predicate;
 
 // Patient visits (the PatientDetails table): which doctor saw which patient, the diagnosis and the charges
 public class VisitView extends RecordView {
@@ -21,6 +22,11 @@ public class VisitView extends RecordView {
             new Field("CheckupVisitNumber", "Visit number", "auto", 0),
             new Field("ConsFees", "Consultation fee ($)", "int", 100000),
             new Field("OtherExpenses", "Other expenses, e.g. X-ray ($)", "int?", 1000000));
+        addFilters(FilterBar.dates("Date", "VisitDate"),
+            FilterBar.values("Doctor", "Doctor"),
+            FilterBar.of("Type", "CheckupVisitNumber",
+                "First visits", (Predicate<String>) "1"::equals,
+                "Follow-ups", (Predicate<String>) v -> !"1".equals(v)));
     }
 
     // New visit: number it after the patient's earlier visits (1st, 2nd ...) so follow-ups can be tracked

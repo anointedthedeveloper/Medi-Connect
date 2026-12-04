@@ -184,13 +184,13 @@ public class LoginView extends HBox {
 
         List<Slide> slides = List.of(
             new Slide("Every patient, one record.",
-                "Registration, medical history and follow-up visits, kept together and easy to find.", "1.jpg", 0.68, patientCard()),
+                "Registration, medical history and follow-up visits, kept together and easy to find.", "1.jpg", 0.5, patientCard()),
             new Slide("Visits without the paperwork.",
-                "Doctor, diagnosis and charges recorded in seconds. Follow-ups are numbered for you.", "2.jpg", 0.35, visitCard()),
+                "Doctor, diagnosis and charges recorded in seconds. Follow-ups are numbered for you.", "2.jpg", 0.5, visitCard()),
             new Slide("Billing that adds up.",
-                "Balances worked out from every visit, part payments allowed, receipts ready to print.", "3.jpg", 0.62, billCard()),
+                "Balances worked out from every visit, part payments allowed, receipts ready to print.", "3.jpg", 0.5, billCard()),
             new Slide("Private by design.",
-                "Passwords are stored as hashes, sign-in locks after repeated failures, and each role sees only what it needs.", "4.jpg", 0.5, securityCard()));
+                "Passwords are stored as hashes, sign-in locks after repeated failures, and each role sees only what it needs.", "4.jpg", 0.72, securityCard()));
 
         StackPane photos = new StackPane(), holder = new StackPane();
         Region above = new Region(), below = new Region();     // equal space above and below keeps the slide centred

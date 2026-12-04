@@ -43,7 +43,7 @@ public class Main extends Application {
         menu.setOnAction(e -> { if (onMenu != null) onMenu.run(); });
         menu.managedProperty().bind(menu.visibleProperty());
         menu.setVisible(false);                   // only after sign-in
-        brand = UI.brand(20, "bar-brand");
+        brand = UI.brand(24, "bar-brand");
         brand.managedProperty().bind(brand.visibleProperty());
         rail = new HBox(6, menu, brand);
         rail.setAlignment(Pos.CENTER_LEFT);
@@ -93,17 +93,24 @@ public class Main extends Application {
         window.setScene(scene);
         window.setMinWidth(780);
         window.setMinHeight(560);
-        // Open maximised. The size is also set to the whole screen first, in case Windows ignores
-        // the maximise request for a window with a custom title bar.
-        Rectangle2D area = Screen.getPrimary().getVisualBounds();
-        window.setX(area.getMinX());
-        window.setY(area.getMinY());
-        window.setWidth(area.getWidth());
-        window.setHeight(area.getHeight());
+        // Open maximised. Un-maximising gives a normal window in the middle of the screen
+        // (Windows sometimes hands back a window bigger than the screen, so it is resized to fit).
+        normalSize();
         window.setMaximized(true);
         window.show();
-        Platform.runLater(() -> window.setMaximized(true));
+        window.maximizedProperty().addListener((o, was, max) -> { if (!max) Platform.runLater(Main::normalSize); });
         connect();
+    }
+
+    // A comfortable normal (not maximised) size: at most 1280 x 800 and never bigger than the screen
+    static void normalSize() {
+        Rectangle2D area = Screen.getPrimary().getVisualBounds();
+        double w = Math.min(1280, area.getWidth() * 0.85), h = Math.min(800, area.getHeight() * 0.85);
+        if (stage.isShowing() && stage.getWidth() <= area.getWidth() && stage.getHeight() <= area.getHeight()) return;
+        stage.setWidth(w);
+        stage.setHeight(h);
+        stage.setX(area.getMinX() + (area.getWidth() - w) / 2);
+        stage.setY(area.getMinY() + (area.getHeight() - h) / 2);
     }
 
     // Makes sure MySQL is running and the tables exist; offers Retry if it isn't

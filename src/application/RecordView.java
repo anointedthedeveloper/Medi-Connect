@@ -35,6 +35,7 @@ public class RecordView extends BorderPane {
     ObservableList<String[]> data = FXCollections.observableArrayList();
     FilteredList<String[]> filtered = new FilteredList<>(data);
     TableView<String[]> list = UI.table();
+    FilterBar filters = new FilterBar(filtered);     // a screen adds its drop-downs with addFilters
     String[] columns = {};
     VBox side;
     VBox listCard;
@@ -53,11 +54,8 @@ public class RecordView extends BorderPane {
 
         // Top: title, search and a New button
         TextField search = UI.search("Search " + title.toLowerCase());
-        search.textProperty().addListener((o, a, text) -> {
-            String q = text.trim().toLowerCase();
-            filtered.setPredicate(row -> q.isEmpty() || Arrays.stream(row).anyMatch(v -> v != null && v.toLowerCase().contains(q)));
-            showCount();
-        });
+        search.textProperty().addListener((o, a, text) -> filters.setQuery(text));
+        filters.changed = this::showCount;
         Button fresh = UI.button("New " + singular, "plus", "primary");
         fresh.setOnAction(e -> { clearForm(); hideMessage(); inputs.values().stream().filter(c -> !(c instanceof TextField t && !t.isEditable())).findFirst().ifPresent(Control::requestFocus); });
         HBox top = UI.header(title, "Add, find and update " + title.toLowerCase() + ". Click a row to edit it.", UI.withIcon(search, "search"), fresh);
@@ -325,10 +323,22 @@ public class RecordView extends BorderPane {
                 }
             }
             data.setAll(r.rows());
+            filters.setColumns(columns);
             UI.fit(list);
             showCount();
             if (after != null) after.run();
         }, e -> fail("Could not load records: " + e.getMessage()));
+    }
+
+    // Adds a row of filter drop-downs between the list's title and the table
+    void addFilters(FilterBar.Filter... chosen) {
+        FilterBar bar = new FilterBar(filtered, chosen);
+        bar.query = filters.query;
+        bar.changed = this::showCount;
+        listCard.getChildren().remove(filters);
+        filters = bar;
+        listCard.getChildren().add(1, bar);
+        bar.setColumns(columns);
     }
 
     // Fills the form from a row of the list
