@@ -91,12 +91,12 @@ public class LoginView extends HBox {
 
         getChildren().addAll(slides, right);
 
-        // Responsive: the slideshow takes 55% of the width, and is hidden below 960 px
+        // Responsive: the slideshow takes half the width, and is hidden below 960 px
         widthProperty().addListener((o, a, w) -> {
             boolean wide = w.doubleValue() >= 960;
             show(slides, wide);
             show(smallBrand, !wide);
-            slides.setPrefWidth(w.doubleValue() * 0.55);
+            slides.setPrefWidth(w.doubleValue() * 0.5);
         });
         Platform.runLater(() -> (id.getText().isEmpty() ? id : password).requestFocus());
     }
@@ -178,6 +178,7 @@ public class LoginView extends HBox {
                 "Passwords are stored as hashes, sign-in locks after repeated failures, and each role sees only what it needs.", "4.jpg", securityCard()));
 
         StackPane photos = new StackPane(), holder = new StackPane();
+        Region above = new Region(), below = new Region();     // equal space above and below keeps the slide centred
         HBox dots = new HBox(8);
         int index = -1;
         Timeline timer = new Timeline(new KeyFrame(Duration.seconds(6), e -> show((index + 1) % 4)));
@@ -199,11 +200,17 @@ public class LoginView extends HBox {
             }
 
             Label top = UI.label("PHILADELPHIA MEDICAL CENTER", "slide-tag");
-            VBox body = new VBox(top, UI.grow(), holder, dots);
-            body.setSpacing(28);
-            body.setPadding(new Insets(40, 56, 44, 56));
+            // One centred column: place name, slide, dots. Without photos the slide sits in the middle;
+            // with a photo the text drops to the bottom, over the darker part of the picture.
+            below.setMinHeight(0);
+            VBox body = new VBox(above, top, holder, dots, below);
+            body.setSpacing(30);
+            body.setPadding(new Insets(40, 48, 44, 48));
+            body.setMaxWidth(620);
             holder.setAlignment(Pos.BOTTOM_LEFT);
-            getChildren().addAll(photos, scrim, body);
+            StackPane column = new StackPane(body);
+            StackPane.setAlignment(body, Pos.CENTER);
+            getChildren().addAll(photos, scrim, column);
             var clip = new javafx.scene.shape.Rectangle();
             clip.widthProperty().bind(widthProperty());
             clip.heightProperty().bind(heightProperty());
@@ -230,6 +237,9 @@ public class LoginView extends HBox {
             if (url == null) view.getChildren().add(0, new VBox(s.art(), spacer(28)));   // no photo: show the preview card
             view.setMaxWidth(560);
             pseudoClassStateChanged(javafx.css.PseudoClass.getPseudoClass("photo"), url != null);
+            VBox.setVgrow(below, url == null ? Priority.ALWAYS : Priority.NEVER);
+            VBox.setVgrow(above, Priority.ALWAYS);
+            holder.setMinHeight(0);
 
             Region photo = new Region();
             if (url != null) photo.setStyle("-fx-background-image: url(\"" + url.toExternalForm() + "\"); "

@@ -72,14 +72,37 @@ public class SettingsView extends ScrollPane {
         VBox about = section("About", "MediConnect 1.0 for Philadelphia Medical Center.",
                 UI.label("Database: " + DB.url + DB.NAME, "muted"));
 
-        VBox column = new VBox(16, UI.header("Settings", "Your account and how MediConnect looks on this computer."),
-                UI.card(who), password, appearance, signIn, about);
-        column.setMaxWidth(760);
-        column.getStyleClass().add("settings");
-        StackPane centre = new StackPane(column);
-        StackPane.setAlignment(column, Pos.TOP_CENTER);
-        centre.setPadding(new Insets(0, 28, 28, 28));
-        setContent(centre);
+        // Two columns on wide windows (account | this computer), one column on narrow ones
+        VBox left = new VBox(16, UI.card(who), password), right = new VBox(16, appearance, signIn, about);
+        GridPane columns = new GridPane(16, 16);
+        HBox.setHgrow(columns, Priority.ALWAYS);
+        VBox page = new VBox(UI.header("Settings", "Your account and how MediConnect looks on this computer."), columns);
+        columns.setPadding(new Insets(0, 28, 28, 28));
+
+        widthProperty().addListener((o, a, w) -> {
+            boolean wide = w.doubleValue() >= 1000;
+            columns.getChildren().clear();
+            columns.getColumnConstraints().clear();
+            if (wide) {
+                columns.add(left, 0, 0);
+                columns.add(right, 1, 0);
+                for (int i = 0; i < 2; i++) {
+                    ColumnConstraints c = new ColumnConstraints();
+                    c.setPercentWidth(50);
+                    c.setFillWidth(true);
+                    columns.getColumnConstraints().add(c);
+                }
+            } else {
+                columns.add(left, 0, 0);
+                columns.add(right, 0, 1);
+                ColumnConstraints c = new ColumnConstraints();
+                c.setPercentWidth(100);
+                columns.getColumnConstraints().add(c);
+            }
+        });
+        GridPane.setValignment(left, javafx.geometry.VPos.TOP);
+        GridPane.setValignment(right, javafx.geometry.VPos.TOP);
+        setContent(page);
         setFitToWidth(true);
         getStyleClass().add("form-scroll");
     }

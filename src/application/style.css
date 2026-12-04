@@ -1,24 +1,24 @@
-/* MediConnect theme: blue & teal for trust, calm and clinical reliability.
+/* MediConnect theme: teal-blue and white, the classic medical pairing (trust, calm, cleanliness).
    Every colour is a variable below, so dark mode only swaps the variables (.root.dark).
    Rules of thumb: flat surfaces with thin borders, one accent colour (teal) for actions,
    no decorative gradients, text that always passes WCAG AA contrast. */
 
 .root {
     /* Light */
-    -c-bar: #0c2d48;            /* title bar */
-    -c-bg: #f3f6f9;             /* page background */
+    -c-bar: #1f7c86;            /* title bar */
+    -c-bg: #f4f8f9;             /* page background */
     -c-surface: #ffffff;        /* cards, sidebar, inputs */
-    -c-surface-2: #f6f9fb;      /* hover, table header, inset panels */
-    -c-border: #e1e8ee;
-    -c-border-strong: #c9d4dd;
-    -c-text: #0f2436;
-    -c-text-2: #52667a;         /* secondary text */
-    -c-text-3: #7d8fa0;         /* captions, idle icons */
-    -c-primary: #0e7c86;        /* teal: buttons, selection, links */
-    -c-primary-hover: #0b6870;
+    -c-surface-2: #f5f9fa;      /* hover, table header, inset panels */
+    -c-border: #dde8eb;
+    -c-border-strong: #c5d5da;
+    -c-text: #0e2a32;
+    -c-text-2: #4c6870;         /* secondary text */
+    -c-text-3: #7b949b;         /* captions, idle icons */
+    -c-primary: #177e89;        /* teal: buttons, selection, links */
+    -c-primary-hover: #126a74;
     -c-on-primary: #ffffff;
-    -c-primary-soft: #e2f2f3;
-    -c-primary-text: #0b6a73;
+    -c-primary-soft: #e0f3f5;
+    -c-primary-text: #10707a;
     -c-danger: #b42318;
     -c-danger-soft: #fdf0ee;
     -c-danger-border: #f3c7c1;
@@ -30,7 +30,7 @@
     -fx-font-family: "Segoe UI", sans-serif;
     -fx-font-size: 13px;
     -fx-background-color: -c-bg;
-    -fx-base: #eef2f5;
+    -fx-base: #eef4f5;
     -fx-background: -c-bg;
     -fx-control-inner-background: -c-surface;
     -fx-accent: -c-primary;
@@ -44,20 +44,20 @@
 
 /* Dark: blue-tinted greys, lighter surfaces sit higher, a softer teal so text stays readable */
 .root.dark {
-    -c-bar: #0a1219;
-    -c-bg: #0e151b;
-    -c-surface: #151f27;
-    -c-surface-2: #1b2731;
-    -c-border: #26343f;
-    -c-border-strong: #364753;
+    -c-bar: #0c1b1f;
+    -c-bg: #0d1518;
+    -c-surface: #142023;
+    -c-surface-2: #1a292d;
+    -c-border: #25363a;
+    -c-border-strong: #35494e;
     -c-text: #e6edf2;
     -c-text-2: #a5b4c1;
     -c-text-3: #74879a;
-    -c-primary: #3fb6bf;
-    -c-primary-hover: #5cc6ce;
+    -c-primary: #3ec3cf;
+    -c-primary-hover: #62d0da;
     -c-on-primary: #05262a;
-    -c-primary-soft: #15343a;
-    -c-primary-text: #72d3da;
+    -c-primary-soft: #133539;
+    -c-primary-text: #74dbe3;
     -c-danger: #f08a7e;
     -c-danger-soft: #3a1e1c;
     -c-danger-border: #6b302b;
@@ -66,7 +66,7 @@
     -c-good-border: #1f5246;
     -c-warn: #f2c066;
 
-    -fx-base: #1f2c36;
+    -fx-base: #1e2e32;
     -fx-control-inner-background: -c-surface;
     -fx-selection-bar-non-focused: -c-primary-soft;
 }
@@ -85,20 +85,21 @@
 .icon { -fx-background-color: -c-primary; }
 .hyperlink { -fx-text-fill: -c-primary-text; -fx-border-color: transparent; -fx-padding: 0; }
 .hyperlink:visited { -fx-text-fill: -c-primary-text; }
-.tooltip { -fx-background-color: #0f2436; -fx-text-fill: white; -fx-font-size: 12px; -fx-background-radius: 6; -fx-padding: 5 9; }
+.tooltip { -fx-background-color: #0e2a32; -fx-text-fill: white; -fx-font-size: 12px; -fx-background-radius: 6; -fx-padding: 5 9; }
 
 /* ---------- Title bar (always dark, in both themes) ---------- */
-.title-bar { -fx-background-color: -c-bar; }
+.title-bar { -fx-background-color: linear-gradient(to right, #1f7c86, #2196a7); }
+.root.dark .title-bar { -fx-background-color: -c-bar; }
 .bar-brand { -fx-text-fill: white; -fx-font-size: 14.5px; -fx-font-weight: bold; }
-.bar-title { -fx-text-fill: #c3d3e0; -fx-font-size: 13.5px; -fx-font-weight: bold; }
+.bar-title { -fx-text-fill: #e4f4f6; -fx-font-size: 13.5px; -fx-font-weight: bold; }
 .bar-user { -fx-text-fill: white; -fx-font-weight: bold; -fx-font-size: 12px; }
-.bar-sub { -fx-text-fill: #93adc2; -fx-font-size: 11px; }
+.bar-sub { -fx-text-fill: #cdebef; -fx-font-size: 11px; }
 .button.bar-button { -fx-background-color: transparent; -fx-border-color: transparent; -fx-padding: 8; -fx-background-radius: 6; }
 .button.bar-button:hover { -fx-background-color: #ffffff1c; }
-.button.bar-button .icon { -fx-background-color: #dbe6ee; }
+.button.bar-button .icon { -fx-background-color: white; }
 .avatar { -fx-background-color: -c-primary-soft; -fx-background-radius: 100; }
 .avatar-text { -fx-text-fill: -c-primary-text; -fx-font-weight: bold; }
-.title-bar .avatar { -fx-background-color: #1d4866; }
+.title-bar .avatar { -fx-background-color: #ffffff2e; }
 .title-bar .avatar-text { -fx-text-fill: white; }
 
 /* ---------- Buttons ---------- */
@@ -228,12 +229,12 @@
 .login-form { -fx-background-color: -c-surface; }
 .login-title { -fx-font-size: 26px; -fx-font-weight: bold; -fx-text-fill: -c-text; }
 .brand-dark { -fx-font-size: 18px; -fx-font-weight: bold; -fx-text-fill: -c-text; }
-.slideshow { -fx-background-color: #0c2d48; }
+.slideshow { -fx-background-color: linear-gradient(to bottom, #237d84, #22b8cc); }
 .scrim { -fx-background-color: transparent; }
-.slideshow:photo .scrim { -fx-background-color: linear-gradient(to bottom, #0c2d4880 0%, #0c2d4800 30%, #0c2d4800 45%, #081e30e6 100%); }
-.slide-tag { -fx-text-fill: #b9d3e4; -fx-font-size: 11.5px; -fx-font-weight: bold; }
+.slideshow:photo .scrim { -fx-background-color: linear-gradient(to bottom, #0e3a4080 0%, #0e3a4000 30%, #0e3a4000 45%, #0b2e33e6 100%); }
+.slide-tag { -fx-text-fill: #e4f6f8; -fx-font-size: 11.5px; -fx-font-weight: bold; }
 .slide-title { -fx-text-fill: white; -fx-font-size: 28px; -fx-font-weight: bold; }
-.slide-text { -fx-text-fill: #dbe6ee; -fx-font-size: 14.5px; }
+.slide-text { -fx-text-fill: #effafb; -fx-font-size: 14.5px; }
 .dot {
     -fx-background-color: #ffffff59; -fx-border-color: transparent; -fx-background-radius: 6; -fx-padding: 0;
     -fx-min-width: 8; -fx-pref-width: 8; -fx-min-height: 8; -fx-pref-height: 8;
@@ -254,7 +255,7 @@
 .mock-title { -fx-font-size: 15px; -fx-font-weight: bold; }
 .mock-strong { -fx-font-weight: bold; -fx-text-fill: -c-text; }
 .mock-amount { -fx-font-size: 28px; -fx-font-weight: bold; }
-.mock-card .mock-button { -fx-background-color: #0e7c86; -fx-background-radius: 6; -fx-text-fill: white; -fx-font-weight: bold; -fx-alignment: center; -fx-padding: 9; }
+.mock-card .mock-button { -fx-background-color: #177e89; -fx-background-radius: 6; -fx-text-fill: white; -fx-font-weight: bold; -fx-alignment: center; -fx-padding: 9; }
 
 /* ---------- Loader ---------- */
 .loader { -fx-background-color: transparent; }
@@ -271,8 +272,8 @@
 .receipt { -fx-background-color: white; -fx-border-color: #e1e8ee; -fx-border-radius: 8; -fx-background-radius: 8; }
 .receipt .label { -fx-text-fill: #0f2436; }
 .receipt .muted { -fx-text-fill: #52667a; }
-.receipt-band { -fx-background-color: #0c2d48; -fx-background-radius: 8 8 0 0; -fx-padding: 16 22; }
+.receipt-band { -fx-background-color: #177e89; -fx-background-radius: 8 8 0 0; -fx-padding: 16 22; }
 .receipt .receipt-brand { -fx-text-fill: white; -fx-font-size: 15px; -fx-font-weight: bold; }
-.receipt .receipt-sub { -fx-text-fill: #b9cbd9; -fx-font-size: 11px; }
+.receipt .receipt-sub { -fx-text-fill: #d6eff2; -fx-font-size: 11px; }
 .receipt-sum { -fx-border-color: #e1e8ee transparent transparent transparent; -fx-padding: 12 0 4 0; }
-.receipt .receipt-total { -fx-font-size: 21px; -fx-font-weight: bold; -fx-text-fill: #0e7c86; }
+.receipt .receipt-total { -fx-font-size: 21px; -fx-font-weight: bold; -fx-text-fill: #177e89; }

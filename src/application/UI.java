@@ -17,7 +17,7 @@ import javafx.scene.paint.*;
 // Small helpers every screen uses: background work, icons, cards, tables, labels, message boxes, money.
 public class UI {
 
-    static final String TEAL = "#0e7c86", BLUE = "#145da0";
+    static final String TEAL = "#177e89";
 
     // ---------- Settings kept on this computer (Windows registry, per user) ----------
 
@@ -228,11 +228,14 @@ public class UI {
                 if (n++ > 300) break;
                 if (i < row.length && row[i] != null) chars = Math.max(chars, row[i].length());
             }
-            double w = Math.min(340, chars * 7.1 + 22);
+            double w = Math.min(360, chars * 7.6 + 30);
             c.setPrefWidth(w);
             if (c.isVisible()) total += w;
         }
-        t.setColumnResizePolicy(total + 24 > t.getWidth() ? TableView.UNCONSTRAINED_RESIZE_POLICY : TableView.CONSTRAINED_RESIZE_POLICY_ALL_COLUMNS);
+        // Switching the policy off and on again makes the table share the spare width out again
+        // (needed when the same table gets new columns, e.g. another report)
+        t.setColumnResizePolicy(TableView.UNCONSTRAINED_RESIZE_POLICY);
+        if (total + 24 <= t.getWidth()) t.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_ALL_COLUMNS);
     }
 
     // Puts a query result in a table
@@ -306,11 +309,16 @@ public class UI {
 
     // Placeholder logo until the real one is ready: a white medical cross on a teal rounded square
     static Image logo(int size) {
+        return logo(size, Color.web(TEAL), Color.WHITE);
+    }
+
+    // On teal backgrounds (title bar, slideshow) the logo turns white with a teal cross
+    static Image logo(int size, Color square, Color cross) {
         Canvas c = new Canvas(size, size);
         GraphicsContext g = c.getGraphicsContext2D();
-        g.setFill(Color.web(TEAL));
+        g.setFill(square);
         g.fillRoundRect(0, 0, size, size, size * 0.42, size * 0.42);
-        g.setFill(Color.WHITE);
+        g.setFill(cross);
         double thick = size * 0.2, len = size * 0.58;
         g.fillRect((size - thick) / 2, (size - len) / 2, thick, len);
         g.fillRect((size - len) / 2, (size - thick) / 2, len, thick);
@@ -321,7 +329,8 @@ public class UI {
 
     // The logo next to the app name
     static HBox brand(int size, String style) {
-        HBox b = new HBox(10, new ImageView(logo(size)), label("MediConnect", style));
+        Image mark = style.equals("bar-brand") ? logo(size, Color.WHITE, Color.web(TEAL)) : logo(size);
+        HBox b = new HBox(10, new ImageView(mark), label("MediConnect", style));
         b.setAlignment(Pos.CENTER_LEFT);
         return b;
     }

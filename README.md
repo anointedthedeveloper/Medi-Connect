@@ -30,7 +30,7 @@ Also included:
 - **Card layout with icons:** sidebar icons, a home page with figures and a busiest-departments chart, list and form cards, a segmented payment picker and a printable receipt with a green header.
 - **Loading spinner:** all database work runs on a background thread, so the window never freezes. A spinner shows if a job takes a moment.
 - **Responsive layout:** forms move under the lists on narrow windows, home tiles reflow, the sidebar slims down, and the login slideshow hides on small screens.
-- **Blue and teal theme** (trust, calm, clinical reliability): flat surfaces, thin borders, one accent colour for actions, little motion. A placeholder app icon (a white cross on teal) is drawn in code until the real logo is ready.
+- **Teal-blue and white theme** (trust, calm, clinical reliability; a teal-to-cyan gradient in the title bar and login): flat surfaces, thin borders, one accent colour for actions, little motion. A placeholder app icon (a white cross on teal) is drawn in code until the real logo is ready.
 - A search box on every list, column sorting (numbers sort as numbers), and tables that size columns to their content.
 - Clear error messages for every input, and protection against deleting a doctor or patient that visits or bills still use.
 

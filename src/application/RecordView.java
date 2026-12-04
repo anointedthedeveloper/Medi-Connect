@@ -101,10 +101,12 @@ public class RecordView extends BorderPane {
         ScrollPane scroll = new ScrollPane(form);
         scroll.setFitToWidth(true);
         scroll.getStyleClass().add("form-scroll");
-        VBox.setVgrow(scroll, Priority.ALWAYS);
-        VBox card = UI.card(new VBox(2, formTitle, formHint), scroll, message, buttons);
+        // The card is only as tall as its fields; the fields scroll only when the window is too short
+        scroll.prefViewportHeightProperty().bind(form.heightProperty());
+        VBox actions = new VBox(14, message, buttons);
+        actions.setPadding(new Insets(0, 12, 0, 0));      // line up with the fields (room for the scroll bar)
+        VBox card = UI.card(new VBox(2, formTitle, formHint), scroll, actions);
         card.getStyleClass().add("form");
-        VBox.setVgrow(card, Priority.ALWAYS);
         side = new VBox(card);
 
         setTop(top);
