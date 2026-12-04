@@ -294,17 +294,21 @@
 /* Settings */
 .profile-name { -fx-font-size: 18px; -fx-font-weight: bold; -fx-text-fill: -c-text; }
 .panel-title { -fx-font-size: 20px; -fx-font-weight: bold; -fx-text-fill: -c-text; }
-.settings-panel { -fx-padding: 26 30 30 30; -fx-spacing: 22; }
-.subnav-list { -fx-padding: 0 0 0 0; }
-.subnav-row { -fx-padding: 0 28 14 28; }
+.settings-card { -fx-padding: 0; }
+.settings-nav { -fx-background-color: -c-surface-2; -fx-background-radius: 10 0 0 10; -fx-border-color: transparent -c-border transparent transparent; -fx-padding: 16 12; }
+.settings-tabs { -fx-border-color: transparent transparent -c-border transparent; -fx-padding: 12 16; }
+.settings-content { -fx-padding: 28 36 30 36; }
 .toggle-button.subnav {
     -fx-background-color: transparent; -fx-border-color: transparent; -fx-alignment: center-left;
-    -fx-padding: 9 12; -fx-background-radius: 7; -fx-text-fill: -c-text-2; -fx-font-size: 13.5px;
+    -fx-padding: 10 12; -fx-background-radius: 8; -fx-text-fill: -c-text-2; -fx-font-size: 13.5px;
 }
 .toggle-button.subnav .icon { -fx-background-color: -c-text-3; }
-.toggle-button.subnav:hover { -fx-background-color: -c-surface-2; -fx-text-fill: -c-text; }
-.toggle-button.subnav:selected { -fx-background-color: -c-surface; -fx-border-color: -c-border; -fx-border-radius: 7; -fx-text-fill: -c-text; -fx-font-weight: bold; }
+.toggle-button.subnav:hover { -fx-background-color: -c-border; -fx-text-fill: -c-text; }
+.toggle-button.subnav:selected { -fx-background-color: -c-primary-soft; -fx-text-fill: -c-primary-text; -fx-font-weight: bold; }
 .toggle-button.subnav:selected .icon { -fx-background-color: -c-primary; }
+.setting-row { -fx-border-color: -c-border transparent transparent transparent; -fx-padding: 18 0; }
+.panel-body { -fx-border-color: -c-border transparent transparent transparent; -fx-padding: 22 0 0 0; }
+.row-title { -fx-font-size: 14px; -fx-font-weight: bold; -fx-text-fill: -c-text; }
 .tip .icon { -fx-background-color: -c-primary; }
 .strength-seg { -fx-background-color: -c-surface-2; -fx-border-color: -c-border; -fx-pref-height: 6; -fx-background-radius: 3; -fx-border-radius: 3; }
 .strength-seg.level-1 { -fx-background-color: -c-danger; -fx-border-color: -c-danger; }

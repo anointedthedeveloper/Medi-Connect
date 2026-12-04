@@ -269,8 +269,21 @@ public class UI {
 
     // ---------- Text ----------
 
+    // Currencies for Settings > Currency: code, symbol, name. Only the symbol changes; amounts are not converted.
+    static final String[][] CURRENCIES = {
+        {"USD", "$", "US dollar"}, {"NGN", "₦", "Nigerian naira"}, {"EUR", "€", "Euro"},
+        {"GBP", "£", "British pound"}, {"INR", "₹", "Indian rupee"}, {"GHS", "GH₵", "Ghanaian cedi"},
+        {"KES", "KSh ", "Kenyan shilling"}, {"ZAR", "R ", "South African rand"}};
+
+    static String currency() { return prefs.get("currency", "USD"); }
+
+    static String symbol() {
+        for (String[] c : CURRENCIES) if (c[0].equals(currency())) return c[1];
+        return "$";
+    }
+
     static String money(BigDecimal v) {
-        return String.format("$%,.2f", v == null ? BigDecimal.ZERO : v);
+        return symbol() + String.format("%,.2f", v == null ? BigDecimal.ZERO : v);
     }
 
     static String money(String v) {

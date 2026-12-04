@@ -1,23 +1,25 @@
 package application;
 
+import java.math.BigDecimal;
 import java.util.List;
 import javafx.geometry.*;
 import javafx.scene.Node;
 import javafx.scene.control.*;
 import javafx.scene.layout.*;
 
-// Settings, split into pages with their own menu on the left: Profile, Password, Appearance, Sign-in, About.
-// Theme and sign-in choices are kept on this computer (UI.prefs).
+// Settings: one card with its own menu (Profile, Password, Appearance, Currency, Sign-in, About)
+// and the chosen page beside it. Each page is a list of rows: what the setting is on the left, the control on the right.
+// Theme, currency and sign-in choices are kept on this computer (UI.prefs).
 public class SettingsView extends BorderPane {
 
     static final String[][] PAGES = {{"Profile", "person"}, {"Password", "lock"}, {"Appearance", "sun"},
-            {"Sign-in", "shield"}, {"About", "settings"}};
+            {"Currency", "billing"}, {"Sign-in", "shield"}, {"About", "settings"}};
 
     ToggleGroup menu = new ToggleGroup();
-    VBox nav = new VBox(4);
-    HBox navRow = new HBox(4);
-    VBox panel = new VBox(22);
-    ScrollPane scroll = new ScrollPane(panel);
+    VBox nav = new VBox(2);
+    FlowPane tabs = new FlowPane(4, 4);
+    VBox content = new VBox(18);
+    BorderPane card = new BorderPane(content);
     PasswordView password;            // made when the Password page is first opened
 
     SettingsView() { this("Profile"); }
@@ -32,71 +34,77 @@ public class SettingsView extends BorderPane {
             b.setOnAction(e -> show(p[0]));
             nav.getChildren().add(b);
         }
-        nav.getStyleClass().add("subnav-list");
-        nav.setPrefWidth(220);
-        nav.setMinWidth(220);
-        navRow.getStyleClass().add("subnav-row");
+        nav.getStyleClass().add("settings-nav");
+        nav.setPrefWidth(230);
+        nav.setMinWidth(230);
+        tabs.getStyleClass().add("settings-tabs");
+        content.getStyleClass().add("settings-content");
+        card.getStyleClass().addAll("card", "settings-card");
+        card.setMaxWidth(1100);
+        card.setLeft(nav);
 
-        panel.getStyleClass().addAll("card", "settings-panel");
-        panel.setMaxWidth(980);
+        VBox page = new VBox(card);
+        page.setPadding(new Insets(0, 28, 28, 28));
+        ScrollPane scroll = new ScrollPane(page);
         scroll.setFitToWidth(true);
         scroll.getStyleClass().add("form-scroll");
-
         setTop(UI.header("Settings", "Your account and how MediConnect looks on this computer."));
         setCenter(scroll);
-        // Menu on the left on wide windows, a row of tabs above the page on narrow ones
+
+        // The menu runs down the left of the card on wide windows, and becomes a row of tabs on narrow ones
         widthProperty().addListener((o, a, w) -> {
-            boolean wide = w.doubleValue() >= 900;
-            if (wide && getLeft() != nav) {
-                navRow.getChildren().clear();
-                nav.getChildren().setAll(menu.getToggles().stream().map(t -> (Node) t).toList());
-                setLeft(nav);
-                setTop(UI.header("Settings", "Your account and how MediConnect looks on this computer."));
-            } else if (!wide && getLeft() == nav) {
-                setLeft(null);
-                navRow.getChildren().setAll(menu.getToggles().stream().map(t -> (Node) t).toList());
-                setTop(new VBox(UI.header("Settings", "Your account and how MediConnect looks on this computer."), navRow));
-            }
+            boolean wide = w.doubleValue() >= 860;
+            List<Node> buttons = menu.getToggles().stream().map(t -> (Node) t).toList();
+            if (wide && card.getLeft() == null) { tabs.getChildren().clear(); nav.getChildren().setAll(buttons); card.setTop(null); card.setLeft(nav); }
+            if (!wide && card.getLeft() != null) { nav.getChildren().clear(); tabs.getChildren().setAll(buttons); card.setLeft(null); card.setTop(tabs); }
         });
-        setLeft(nav);
-        BorderPane.setMargin(nav, new Insets(0, 0, 28, 28));
-        scroll.setPadding(new Insets(0, 28, 28, 20));
         show(first);
     }
 
     // Shows one settings page and highlights it in the menu
     void show(String name) {
         for (var t : menu.getToggles()) t.setSelected(((ToggleButton) t).getText().equals(name));
-        String[] head = switch (name) {
-            case "Password" -> new String[]{"Password", "Change the password you sign in with."};
-            case "Appearance" -> new String[]{"Appearance", "Light or dark, and how much things move."};
-            case "Sign-in" -> new String[]{"Sign-in", "What this computer remembers about you."};
-            case "About" -> new String[]{"About", "The version and where the data is kept."};
-            default -> new String[]{"Profile", "Who is signed in, and what they can open."};
+        String hint = switch (name) {
+            case "Password" -> "Change the password you sign in with.";
+            case "Appearance" -> "Light or dark, and how much things move.";
+            case "Currency" -> "How money is shown on bills, receipts and the home page.";
+            case "Sign-in" -> "What this computer remembers about you.";
+            case "About" -> "The version and where the data is kept.";
+            default -> "Who is signed in, and what they can open.";
         };
-        Label title = UI.label(head[0], "panel-title"), hint = UI.label(head[1], "muted");
         Node body = switch (name) {
-            case "Password" -> password == null ? (password = new PasswordView()) : password;
+            case "Password" -> {
+                if (password == null) password = new PasswordView();
+                VBox wrap = new VBox(password);
+                wrap.getStyleClass().add("panel-body");
+                yield wrap;
+            }
             case "Appearance" -> appearance();
+            case "Currency" -> currency();
             case "Sign-in" -> signIn();
             case "About" -> about();
             default -> profile();
         };
-        panel.getChildren().setAll(new VBox(4, title, hint), new Separator(), body);
-        scroll.setVvalue(0);
+        VBox head = new VBox(4, UI.label(name, "panel-title"), UI.label(hint, "muted"));
+        content.getChildren().setAll(head, body);
     }
 
+    // ----- The pages -----
+
     Node profile() {
-        HBox who = new HBox(16, UI.avatar(Main.staffName, 56),
-                new VBox(3, UI.label(Main.staffName, "profile-name"), UI.label(Main.staffRole + "  ·  Staff ID " + Main.staffId, "muted")));
+        HBox who = new HBox(16, UI.avatar(Main.staffName, 52),
+                new VBox(3, UI.label(Main.staffName, "profile-name"), UI.label(Main.staffRole + "  ·  " + Main.staffId, "muted")));
         who.setAlignment(Pos.CENTER_LEFT);
+        who.setPadding(new Insets(6, 0, 18, 0));
         Label pages = UI.label(String.join(", ", pagesFor(Main.staffRole)), "fact");
         pages.setWrapText(true);
-        GridPane facts = facts(new String[][]{{"Full name", Main.staffName}, {"Staff ID", Main.staffId}, {"Role", Main.staffRole}});
-        facts.addRow(3, UI.label("Can open", "muted"), pages);
-        Hyperlink change = new Hyperlink("Change your password");
+        Button change = UI.button("Change password", "lock");
         change.setOnAction(e -> show("Password"));
-        return new VBox(24, who, facts, change);
+        return new VBox(who, rows(
+                row("Staff ID", "You sign in with this.", UI.label(Main.staffId, "fact")),
+                row("Role", "Decides which pages you can open. An administrator can change it.", UI.label(Main.staffRole, "fact")),
+                row("Can open", null, pages),
+                row("Password", "Use at least 6 characters, with a letter and a number.", change)));
     }
 
     Node appearance() {
@@ -105,35 +113,81 @@ public class SettingsView extends BorderPane {
         CheckBox calm = new CheckBox("Reduce motion");
         calm.setSelected(UI.calm());
         calm.selectedProperty().addListener((o, a, on) -> UI.prefs.putBoolean("reduceMotion", on));
-        return new VBox(22, UI.field("Theme", themes), new Separator(),
-                option(calm, "Turns off the sliding sidebar and stops the login slideshow from changing by itself."));
+        return rows(
+                row("Theme", "Dark is easier on the eyes at night. The moon button in the title bar switches it too.", themes),
+                row("Motion", "Turns off the sliding sidebar and stops the login slideshow from changing by itself.", calm));
+    }
+
+    Node currency() {
+        ComboBox<String> pick = new ComboBox<>();
+        for (String[] c : UI.CURRENCIES) pick.getItems().add(c[1].trim() + "   " + c[2] + " (" + c[0] + ")");
+        int now = 0;
+        for (int i = 0; i < UI.CURRENCIES.length; i++) if (UI.CURRENCIES[i][0].equals(UI.currency())) now = i;
+        pick.getSelectionModel().select(now);
+        pick.setPrefWidth(280);
+        Label sample = UI.label(example(), "fact");
+        pick.valueProperty().addListener((o, a, v) -> {
+            UI.prefs.put("currency", UI.CURRENCIES[pick.getSelectionModel().getSelectedIndex()][0]);
+            sample.setText(example());
+        });
+        boolean admin = "Administrator".equals(Main.staffRole);
+        pick.setDisable(!admin);
+        return rows(
+                row("Currency", admin ? "Only the symbol changes. Amounts are not converted."
+                        : "Only an administrator can change this.", pick),
+                row("Looks like", "A consultation fee, as shown on bills and receipts.", sample));
+    }
+
+    static String example() {
+        return UI.money(new BigDecimal("12500.00"));
     }
 
     Node signIn() {
-        CheckBox remember = new CheckBox("Remember my staff ID on this computer");
+        CheckBox remember = new CheckBox("Remember my staff ID");
         remember.setSelected(UI.prefs.getBoolean("rememberId", false));
         remember.selectedProperty().addListener((o, a, on) -> {
             UI.prefs.putBoolean("rememberId", on);
             if (on) UI.prefs.put("staffId", Main.staffId);
             else UI.prefs.remove("staffId");
         });
-        return new VBox(18, option(remember, "The login screen fills in your staff ID, so you only type your password."),
-                UI.label("Your password is never saved on this computer.", "muted"));
+        return rows(
+                row("Staff ID", "The login screen fills it in, so you only type your password.", remember),
+                row("Password", null, UI.label("Never saved on this computer", "fact")),
+                row("Wrong passwords", null, UI.label("Sign-in locks for 30 seconds after 3 wrong tries", "fact")));
     }
 
     Node about() {
-        return facts(new String[][]{{"Version", "MediConnect 1.0"}, {"Hospital", "Philadelphia Medical Center"},
-                {"Database", DB.url + DB.NAME}, {"Java", System.getProperty("java.version")},
-                {"JavaFX", String.valueOf(System.getProperty("javafx.runtime.version"))}});
+        return rows(
+                row("Version", null, UI.label("MediConnect 1.0", "fact")),
+                row("Hospital", null, UI.label("Philadelphia Medical Center", "fact")),
+                row("Database", null, UI.label(DB.url + DB.NAME, "fact")),
+                row("Java", null, UI.label(System.getProperty("java.version"), "fact")),
+                row("JavaFX", null, UI.label(String.valueOf(System.getProperty("javafx.runtime.version")), "fact")));
     }
 
-    // Two columns of label and value
-    static GridPane facts(String[][] rows) {
-        GridPane g = new GridPane(32, 14);
-        for (int i = 0; i < rows.length; i++) g.addRow(i, UI.label(rows[i][0], "muted"), UI.label(rows[i][1], "fact"));
-        ColumnConstraints c = new ColumnConstraints(110);
-        g.getColumnConstraints().addAll(c, new ColumnConstraints());
-        return g;
+    // ----- Building blocks -----
+
+    // One setting: its name (and a hint) on the left, the control on the right
+    static HBox row(String title, String hint, Node control) {
+        VBox text = new VBox(3, UI.label(title, "row-title"));
+        if (hint != null) {
+            Label h = UI.label(hint, "muted");
+            h.setWrapText(true);
+            text.getChildren().add(h);
+        }
+        text.setPrefWidth(300);
+        text.setMinWidth(170);
+        HBox r = new HBox(36, text, control);
+        r.setAlignment(Pos.CENTER_LEFT);
+        r.getStyleClass().add("setting-row");
+        if (control instanceof Region c) HBox.setHgrow(c, Priority.SOMETIMES);
+        return r;
+    }
+
+    static VBox rows(HBox... rows) {
+        VBox v = new VBox(rows);
+        v.getStyleClass().add("setting-rows");
+        return v;
     }
 
     static List<String> pagesFor(String role) {
@@ -141,13 +195,6 @@ public class SettingsView extends BorderPane {
         list.addAll(Dashboard.ACCESS.getOrDefault(role, List.of()));
         list.add("Settings");
         return list;
-    }
-
-    VBox option(CheckBox box, String hint) {
-        Label h = UI.label(hint, "muted");
-        h.setWrapText(true);
-        h.setPadding(new Insets(0, 0, 0, 26));
-        return new VBox(3, box, h);
     }
 
     // A clickable preview of the light or dark theme
@@ -171,8 +218,8 @@ public class SettingsView extends BorderPane {
         VBox preview = new VBox(bar, new HBox(side, main));
         VBox.setVgrow(preview.getChildren().get(1), Priority.ALWAYS);
         preview.getStyleClass().addAll("mini", dark ? "mini-dark" : "mini-light");
-        preview.setPrefSize(170, 96);
-        preview.setMinSize(170, 96);
+        preview.setPrefSize(150, 86);
+        preview.setMinSize(150, 86);
 
         Label caption = new Label(name, UI.icon(dark ? "moon" : "sun", 14));
         caption.setGraphicTextGap(8);
@@ -183,6 +230,4 @@ public class SettingsView extends BorderPane {
         b.setOnAction(e -> { b.setSelected(true); UI.setDark(dark); });
         return b;
     }
-
-
 }

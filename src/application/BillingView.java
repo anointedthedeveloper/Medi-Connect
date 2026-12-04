@@ -84,7 +84,7 @@ public class BillingView extends BorderPane {
                 line("Total charges", charges), line("Already paid", paid));
         balance.getStyleClass().add("balance");
         VBox form = new VBox(14, Dashboard.cardTitle("New bill", "Pick a patient to see what they owe."), UI.field("Patient", patient), balance,
-                UI.field("Amount to pay ($)", UI.withIcon(amount, "card")), UI.field("Mode of payment", modes), message, generate);
+                UI.field("Amount to pay (" + UI.symbol().trim() + ")", UI.withIcon(amount, "card")), UI.field("Mode of payment", modes), message, generate);
         form.getStyleClass().addAll("card", "form");
         side = new ScrollPane(form);
         side.setFitToWidth(true);

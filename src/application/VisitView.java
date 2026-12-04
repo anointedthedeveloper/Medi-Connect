@@ -20,8 +20,8 @@ public class VisitView extends RecordView {
             new Field("Ailment", "Ailment", "text", 50),
             new Field("Description", "Diagnosis and treatment", "area?", 150),
             new Field("CheckupVisitNumber", "Visit number", "auto", 0),
-            new Field("ConsFees", "Consultation fee ($)", "int", 100000),
-            new Field("OtherExpenses", "Other expenses, e.g. X-ray ($)", "int?", 1000000));
+            new Field("ConsFees", "Consultation fee (" + UI.symbol().trim() + ")", "int", 100000),
+            new Field("OtherExpenses", "Other expenses, e.g. X-ray (" + UI.symbol().trim() + ")", "int?", 1000000));
         addFilters(FilterBar.dates("Date", "VisitDate"),
             FilterBar.values("Doctor", "Doctor"),
             FilterBar.of("Type", "CheckupVisitNumber",
