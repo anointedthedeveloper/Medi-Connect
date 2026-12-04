@@ -8,7 +8,7 @@ Staff sign in, then manage doctors, patients, patient visits and bills, and run 
 
 | # | Requirement | Where |
 |---|---|---|
-| 1 | Verification and validation of a staff member | `LoginView`: staff ID format check, hashed password check, 30-second lock after 3 wrong tries. `Dashboard`: change password |
+| 1 | Verification and validation of a staff member | `LoginView`: staff ID format check, hashed password check, 30-second lock after 3 wrong tries. `Dashboard`: change password. `StaffView`: staff accounts |
 | 2 | A GUI menu with the options | `Dashboard`: sidebar menu |
 | 3 | Add, view, update, delete doctors and patients | `DoctorView`, `PatientView` (built on `RecordView`) |
 | 4 | Enter patient visits, diagnosis and treatment | `VisitView`: visit numbers are set automatically so follow-ups can be tracked |
@@ -16,13 +16,17 @@ Staff sign in, then manage doctors, patients, patient visits and bills, and run 
 | 6 | Queries (patients on a date, number of doctors, ...) | `ReportsView`: 7 ready-made reports |
 | 7 | Exit | Sidebar **Exit** (asks to confirm) |
 
+The guide's sample acceptance criteria are covered too: an administrator account (`S001`) is created on first start, the administrator can create more staff accounts on the **Staff** page, and patients can be added, deleted, modified, listed and searched.
+
 Also included:
 - **Login slideshow:** the sign-in screen shows four slides about the app (they change every 5 seconds and pause under the mouse).
-- **Green title bar:** a custom title bar (JavaFX 27 `HeaderBar`) with the app name, the open page and who is signed in, plus the normal Windows buttons. The app opens maximised.
+- **Title bar:** a custom navy title bar (JavaFX 27 `HeaderBar`) with a menu button, the app name, the open page and who is signed in, plus the normal Windows buttons. The app opens maximised.
+- **Folding sidebar:** the menu button folds the sidebar to icons (with tooltips) and opens it again.
+- **Staff accounts (administrator only):** create sign-ins for new staff, reset a password, delete an account. S001 and your own account are protected.
 - **Card layout with icons:** sidebar icons, a home page with figures and a busiest-departments chart, list and form cards, a segmented payment picker and a printable receipt with a green header.
 - **Loading spinner:** all database work runs on a background thread, so the window never freezes. A spinner shows if a job takes a moment.
 - **Responsive layout:** forms move under the lists on narrow windows, home tiles reflow, the sidebar slims down, and the login slideshow hides on small screens.
-- **Green medical theme** and a placeholder app icon (a white cross on green), drawn in code until the real logo is ready.
+- **Blue and teal theme** (trust, calm, clinical reliability) and a placeholder app icon (a white cross on blue-teal), drawn in code until the real logo is ready.
 - A search box on every list, column sorting (numbers sort as numbers), and tables that size columns to their content.
 - Clear error messages for every input, and protection against deleting a doctor or patient that visits or bills still use.
 
@@ -72,9 +76,10 @@ IDs follow the guide's `VARCHAR(4)` size and are generated automatically: `D001`
 | `Dashboard` | Sidebar menu, home page with today's figures, change password, log out, exit |
 | `RecordView` | Reusable add / view / update / delete screen: list, form, validation, search |
 | `DoctorView`, `PatientView`, `VisitView` | Extend `RecordView` and describe their fields. `VisitView` overrides `beforeSave` to number visits |
+| `StaffView` | Staff accounts: create, reset password, delete (administrator only) |
 | `BillingView` | Balance, bill generation, receipt printing (`PrinterJob`) |
 | `ReportsView` | Ready-made queries shown in a table |
-| `schema.sql`, `sample.sql`, `style.css` | Tables, sample data, green-and-white styling |
+| `schema.sql`, `sample.sql`, `style.css` | Tables, sample data, blue-and-teal styling |
 
 ## Architecture
 

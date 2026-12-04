@@ -10,7 +10,7 @@ import javafx.stage.*;
 import javafx.util.Duration;
 
 // MediConnect: hospital management for Philadelphia Medical Center.
-// Start here. It builds the window (with a green title bar), shows the login screen
+// Start here. It builds the window (with a navy title bar), shows the login screen
 // and prepares the database in the background.
 public class Main extends Application {
 
@@ -21,7 +21,9 @@ public class Main extends Application {
     static StackPane content = new StackPane();  // layer 0: the current screen, layer 1: the loading spinner
     static StackPane loader;
     static Label loaderText = new Label(), pageTitle = UI.label("", "bar-title");
-    static HBox user = new HBox(8), rail = new HBox();
+    static HBox user = new HBox(8), rail = new HBox(), brand;
+    static Button menu = new Button();            // the three-line button that folds the sidebar
+    static Runnable onMenu;                       // set by the dashboard
     static int busy;                             // how many background jobs are running
     static PauseTransition fadeIn = new PauseTransition(Duration.millis(180));
 
@@ -29,12 +31,22 @@ public class Main extends Application {
     public void start(Stage window) {
         stage = window;
 
-        // Title bar: our own green bar with the real Windows minimise / maximise / close buttons (JavaFX 27)
+        // Title bar: our own navy bar with the real Windows minimise / maximise / close buttons (JavaFX 27)
         window.initStyle(StageStyle.EXTENDED);
-        HeaderBar.setSystemColorScheme(window, ColorScheme.DARK);   // white window buttons on green
+        HeaderBar.setSystemColorScheme(window, ColorScheme.DARK);   // white window buttons on navy
         HeaderBar.setSystemButtonHeight(window, 44);
-        rail = UI.brand(20, "bar-brand");
-        rail.setPadding(new Insets(0, 0, 0, 16));
+        menu.setGraphic(UI.icon("menu", 18));
+        menu.getStyleClass().add("bar-button");
+        menu.setTooltip(new Tooltip("Show or hide the menu"));
+        menu.setOnAction(e -> { if (onMenu != null) onMenu.run(); });
+        menu.managedProperty().bind(menu.visibleProperty());
+        menu.setVisible(false);                   // only after sign-in
+        brand = UI.brand(20, "bar-brand");
+        brand.managedProperty().bind(brand.visibleProperty());
+        rail = new HBox(6, menu, brand);
+        rail.setAlignment(Pos.CENTER_LEFT);
+        rail.setPadding(new Insets(0, 0, 0, 12));
+        rail.setMinWidth(Region.USE_PREF_SIZE);
         rail.setPrefWidth(240);
         user.setAlignment(Pos.CENTER_RIGHT);
         HeaderBar bar = new HeaderBar(rail, pageTitle, user);
@@ -93,9 +105,14 @@ public class Main extends Application {
     // Swaps the whole window to another screen (login, dashboard)
     static void show(Parent screen) {
         content.getChildren().set(0, screen);
-        if (screen instanceof LoginView) {
+        boolean login = screen instanceof LoginView;
+        menu.setVisible(!login);
+        if (login) {
             setPage("");
             user.getChildren().clear();
+            brand.setVisible(true);
+            onMenu = null;
+            setRail(240);
         }
     }
 
@@ -114,9 +131,11 @@ public class Main extends Application {
         user.getChildren().setAll(text, UI.avatar(name, 30));
     }
 
-    // Keeps the brand area of the title bar as wide as the sidebar below it
+    // Keeps the brand area of the title bar as wide as the sidebar below it.
+    // When the sidebar is folded to icons, only the menu button is left in that area.
     static void setRail(double width) {
         rail.setPrefWidth(width);
+        brand.setVisible(width > 120);
     }
 
     static void busy(String message) {

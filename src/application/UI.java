@@ -12,13 +12,13 @@ import javafx.scene.canvas.*;
 import javafx.scene.control.*;
 import javafx.scene.image.*;
 import javafx.scene.layout.*;
-import javafx.scene.paint.Color;
+import javafx.scene.paint.*;
 import javafx.scene.shape.Circle;
 
 // Small helpers every screen uses: background work, icons, cards, tables, labels, message boxes, money.
 public class UI {
 
-    static final String GREEN = "#1b7a57";
+    static final String TEAL = "#0e7c86", BLUE = "#145da0";
 
     // ---------- Background work ----------
 
@@ -67,6 +67,8 @@ public class UI {
         Map.entry("card", "M20 4H4c-1.11 0-1.99.89-1.99 2L2 18c0 1.11.89 2 2 2h16c1.11 0 2-.89 2-2V6c0-1.11-.89-2-2-2zm0 14H4v-6h16v6zm0-10H4V6h16v2z"),
         Map.entry("clock", "M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm.5-13H11v6l5.25 3.15.75-1.23-4.5-2.67z"),
         Map.entry("heart", "M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"),
+        Map.entry("menu", "M3 18h18v-2H3v2zm0-5h18v-2H3v2zm0-7v2h18V6H3z"),
+        Map.entry("staff", "M15 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm-9-2V7H4v3H1v2h3v3h2v-3h3v-2H6zm9 4c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"),
         Map.entry("power", "M13 3h-2v10h2V3zm4.83 2.17l-1.42 1.42C17.99 7.86 19 9.81 19 12c0 3.87-3.13 7-7 7s-7-3.13-7-7c0-2.19 1.01-4.14 2.58-5.42L6.17 5.17C4.23 6.82 3 9.26 3 12c0 4.97 4.03 9 9 9s9-4.03 9-9c0-2.74-1.23-5.18-3.17-6.83z"));
 
     // An icon drawn as a CSS shape, so stylesheets can colour it (style class "icon")
@@ -80,7 +82,7 @@ public class UI {
         return r;
     }
 
-    // An icon in a soft green circle
+    // An icon in a soft teal circle
     static StackPane badge(String name, double size) {
         StackPane b = new StackPane(icon(name, size * 0.5));
         b.getStyleClass().add("badge");
@@ -120,7 +122,7 @@ public class UI {
         String initials = (parts[0].substring(0, 1) + (parts.length > 1 ? parts[parts.length - 1].substring(0, 1) : "")).toUpperCase();
         Label l = label(initials, "avatar-text");
         l.setStyle("-fx-font-size: " + Math.round(size * 0.38) + "px;");
-        StackPane a = new StackPane(new Circle(size / 2, Color.web("#d7ece2")), l);
+        StackPane a = new StackPane(new Circle(size / 2, Color.web("#d5eef0")), l);
         a.setMinSize(size, size);
         a.setMaxSize(size, size);
         return a;
@@ -278,11 +280,11 @@ public class UI {
 
     // ---------- Logo ----------
 
-    // Placeholder logo until the real one is ready: a white medical cross on a green rounded square
+    // Placeholder logo until the real one is ready: a white medical cross on a blue-to-teal rounded square
     static Image logo(int size) {
         Canvas c = new Canvas(size, size);
         GraphicsContext g = c.getGraphicsContext2D();
-        g.setFill(Color.web(GREEN));
+        g.setFill(new LinearGradient(0, 0, 1, 1, true, CycleMethod.NO_CYCLE, new Stop(0, Color.web(BLUE)), new Stop(1, Color.web(TEAL))));
         g.fillRoundRect(0, 0, size, size, size * 0.42, size * 0.42);
         g.setFill(Color.WHITE);
         double thick = size * 0.2, len = size * 0.58;

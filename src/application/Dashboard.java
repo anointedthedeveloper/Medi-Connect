@@ -4,51 +4,95 @@ import java.sql.SQLException;
 import java.time.*;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
+import javafx.animation.*;
 import javafx.application.Platform;
 import javafx.event.ActionEvent;
 import javafx.geometry.*;
 import javafx.scene.Node;
 import javafx.scene.control.*;
 import javafx.scene.layout.*;
+import javafx.util.Duration;
 
-// After login: a green sidebar menu on the left, the chosen page on the right.
+// After login: a navy sidebar menu on the left (it folds to icons), the chosen page on the right.
 public class Dashboard extends BorderPane {
 
     ToggleGroup menu = new ToggleGroup();
     String[][] pages = {{"Home", "home"}, {"Doctors", "doctor"}, {"Patients", "patients"},
-                        {"Visits", "visits"}, {"Billing", "billing"}, {"Reports", "reports"}};
+                        {"Visits", "visits"}, {"Billing", "billing"}, {"Reports", "reports"}, {"Staff", "staff"}};
+    static boolean folded;                     // sidebar folded to icons (kept until the app closes)
+    VBox side = new VBox(4);
+    List<Labeled> items = new ArrayList<>();   // every sidebar button, to hide their text when folded
+    List<Label> captions = new ArrayList<>();
+    Timeline slide;
 
     Dashboard() {
         Main.setUser(Main.staffName, Main.staffId);
 
-        VBox side = new VBox(4, UI.label("MENU", "side-caption"));
         side.getStyleClass().add("sidebar");
+        side.getChildren().add(caption("MENU"));
         for (String[] p : pages) {
+            if (p[0].equals("Staff") && !admin()) continue;     // only the administrator manages staff accounts
             ToggleButton b = new ToggleButton(p[0], UI.icon(p[1], 18));
-            b.setGraphicTextGap(12);
             b.setToggleGroup(menu);
-            b.getStyleClass().add("nav");
-            b.setMaxWidth(Double.MAX_VALUE);
             b.setOnAction(e -> open(p[0]));   // open() also keeps this button highlighted
-            side.getChildren().add(b);
+            side.getChildren().add(item(b));
         }
 
-        Button password = sideButton("Change password", "lock"), logout = sideButton("Log out", "logout"), exit = sideButton("Exit", "power");
+        Button password = item(new Button("Change password", UI.icon("lock", 18))),
+               logout = item(new Button("Log out", UI.icon("logout", 18))),
+               exit = item(new Button("Exit", UI.icon("power", 18)));
         password.setOnAction(e -> changePassword());
         logout.setOnAction(e -> Main.show(new LoginView()));
         exit.setOnAction(e -> { if (UI.confirm("Exit MediConnect?")) Platform.exit(); });
-        side.getChildren().addAll(UI.grow(), UI.label("ACCOUNT", "side-caption"), password, logout, exit);
+        side.getChildren().addAll(UI.grow(), caption("ACCOUNT"), password, logout, exit);
 
-        // Responsive: a slimmer sidebar on narrow windows (the title bar's brand area follows it)
-        widthProperty().addListener((o, a, w) -> {
-            double rail = w.doubleValue() >= 1100 ? 240 : 200;
-            side.setPrefWidth(rail);
-            side.setMinWidth(rail);
-            Main.setRail(rail);
-        });
+        // The menu button in the title bar folds the sidebar to icons and opens it again
+        Main.onMenu = () -> { folded = !folded; fold(true); };
+        widthProperty().addListener((o, a, w) -> fold(false));   // a slimmer sidebar on narrow windows
 
         setLeft(side);
         open("Home");
+    }
+
+    static boolean admin() {
+        return "S001".equals(Main.staffId);
+    }
+
+    Label caption(String text) {
+        Label l = UI.label(text, "side-caption");
+        l.managedProperty().bind(l.visibleProperty());
+        captions.add(l);
+        return l;
+    }
+
+    <T extends ButtonBase> T item(T b) {
+        b.setGraphicTextGap(12);
+        b.getStyleClass().add("nav");
+        b.setMaxWidth(Double.MAX_VALUE);
+        b.setTooltip(new Tooltip(b.getText()));
+        items.add(b);
+        return b;
+    }
+
+    // Folded: 68 px of icons. Open: 240 px (200 on narrow windows). animate: slide instead of jump.
+    void fold(boolean animate) {
+        double width = folded ? 68 : getWidth() >= 1100 ? 240 : 200;
+        for (Labeled b : items) b.setContentDisplay(folded ? ContentDisplay.GRAPHIC_ONLY : ContentDisplay.LEFT);
+        for (Label c : captions) c.setVisible(!folded);
+        side.pseudoClassStateChanged(javafx.css.PseudoClass.getPseudoClass("folded"), folded);
+        Main.setRail(width);
+        if (slide != null) slide.stop();
+        if (!animate) {
+            side.setMinWidth(width);
+            side.setPrefWidth(width);
+            side.setMaxWidth(width);
+            return;
+        }
+        slide = new Timeline(new KeyFrame(Duration.millis(180),
+                new KeyValue(side.minWidthProperty(), width, Interpolator.EASE_BOTH),
+                new KeyValue(side.prefWidthProperty(), width, Interpolator.EASE_BOTH),
+                new KeyValue(side.maxWidthProperty(), width, Interpolator.EASE_BOTH)));
+        slide.play();
     }
 
     void open(String name) {
@@ -60,6 +104,7 @@ public class Dashboard extends BorderPane {
             case "Visits" -> new VisitView();
             case "Billing" -> new BillingView();
             case "Reports" -> new ReportsView();
+            case "Staff" -> new StaffView();
             default -> home();
         };
         page.getStyleClass().add("page");
@@ -178,6 +223,13 @@ public class Dashboard extends BorderPane {
 
     // ---------- Account ----------
 
+    // The password rule for every account. Returns the problem, or null if the password is fine.
+    static String weak(String pw) {
+        if (pw.length() < 6 || pw.length() > 30 || !pw.matches(".*[A-Za-z].*") || !pw.matches(".*\\d.*"))
+            return "The password needs 6 to 30 characters, with at least one letter and one number.";
+        return null;
+    }
+
     // Checks the current password, then saves the hash of the new one
     void changePassword() {
         PasswordField current = new PasswordField(), fresh = new PasswordField(), again = new PasswordField();
@@ -197,8 +249,8 @@ public class Dashboard extends BorderPane {
                 String pw = fresh.getText();
                 if (DB.value("SELECT 1 FROM Staff WHERE StaffID = ? AND Password = ?", Main.staffId, DB.hash(Main.staffId, current.getText())) == null)
                     problem = "The current password is wrong.";
-                else if (pw.length() < 6 || pw.length() > 30 || !pw.matches(".*[A-Za-z].*") || !pw.matches(".*\\d.*"))
-                    problem = "The new password needs 6 to 30 characters, with at least one letter and one number.";
+                else if (weak(pw) != null)
+                    problem = weak(pw);
                 else if (!pw.equals(again.getText()))
                     problem = "The two new passwords don't match.";
                 else if (pw.equals(current.getText()))
@@ -214,13 +266,5 @@ public class Dashboard extends BorderPane {
             }
         });
         if (d.showAndWait().orElse(ButtonType.CANCEL) == save) UI.info("Password changed.");
-    }
-
-    Button sideButton(String text, String icon) {
-        Button b = new Button(text, UI.icon(icon, 18));
-        b.setGraphicTextGap(12);
-        b.getStyleClass().add("nav");
-        b.setMaxWidth(Double.MAX_VALUE);
-        return b;
     }
 }
