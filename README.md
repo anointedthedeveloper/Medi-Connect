@@ -63,6 +63,25 @@ On the first start the app creates the `mediconnect` database and its tables (`s
 
 If your MySQL uses a different user or password, copy `db.properties.example` to `db.properties` and edit it. That file is ignored by git.
 
+### Hosting the database online
+
+The app works with any MySQL 8 or MariaDB server, not only XAMPP. So several computers can share one set of records.
+
+1. **Create a MySQL database with a host.** Aiven, Railway and Clever Cloud have free tiers, and a school or office server works too. Write down the **host, port, user, password and database name** it gives you.
+2. **Copy `db.properties.example` to `db.properties`** and fill it in, for example:
+   ```properties
+   url=jdbc:mysql://your-host.example.com:3306/
+   user=your_user
+   password=your_password
+   database=your_database
+   params=sslMode=REQUIRED
+   ```
+   Most hosts need SSL, so keep `params=sslMode=REQUIRED`. Leave `params` empty for XAMPP.
+3. **Start the app.** On the first connection it creates the tables and the sample records in that database. You don't need to import anything. If you'd rather set it up yourself, run `schema.sql` and then `sample.sql` against the database, for example in phpMyAdmin or the host's SQL console.
+4. **Give `db.properties` to each computer that should use the same records.** Don't commit it. It holds the password.
+
+Settings → About shows which database the app is connected to.
+
 ## Database
 
 These are the 5 tables from the guide: **Staff, Doctor, Patient, PatientDetails, Bill**. There are 5 small changes, each for a reason:

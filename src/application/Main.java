@@ -119,8 +119,8 @@ public class Main extends Application {
     static void connect() {
         UI.async("Connecting to the database...", () -> { DB.setup(); return true; }, ok -> { }, e -> {
             ButtonType retry = new ButtonType("Retry");
-            Alert a = new Alert(Alert.AlertType.ERROR, "Could not connect to MySQL at " + DB.url
-                    + "\n\nStart MySQL in the XAMPP Control Panel, then click Retry.\n\nDetails: " + e.getMessage(),
+            Alert a = new Alert(Alert.AlertType.ERROR, "Could not connect to MySQL at " + DB.url + DB.name
+                    + "\n\nStart MySQL in the XAMPP Control Panel (or check db.properties if the database is hosted), then click Retry.\n\nDetails: " + e.getMessage(),
                     retry, ButtonType.CLOSE);
             a.setTitle("MediConnect");
             a.setHeaderText("Database not available");

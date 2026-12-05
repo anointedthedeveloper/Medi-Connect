@@ -160,7 +160,7 @@ public class SettingsView extends BorderPane {
         return rows(
                 row("Version", null, UI.label("MediConnect 1.0", "fact")),
                 row("Hospital", null, UI.label("Philadelphia Medical Center", "fact")),
-                row("Database", null, UI.label(DB.url + DB.NAME, "fact")),
+                row("Database", null, UI.label(DB.url + DB.name, "fact")),
                 row("Java", null, UI.label(System.getProperty("java.version"), "fact")),
                 row("JavaFX", null, UI.label(String.valueOf(System.getProperty("javafx.runtime.version")), "fact")));
     }

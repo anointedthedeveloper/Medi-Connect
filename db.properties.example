@@ -1,5 +1,13 @@
 # Copy this file to db.properties (same folder) only if your MySQL is not the XAMPP default.
 # db.properties is ignored by git, so your password never gets pushed.
+#
+# Hosted MySQL (Aiven, Railway, Clever Cloud, freesqldatabase, your school server...):
+# put the host, port, user, password and database name your provider gives you.
+# The app creates the tables and sample records in that database the first time it connects.
 url=jdbc:mysql://127.0.0.1:3306/
 user=root
 password=
+database=mediconnect
+# Extra connection settings, joined with &. Most hosted MySQL needs SSL:
+# params=sslMode=REQUIRED
+params=

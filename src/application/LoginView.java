@@ -196,7 +196,10 @@ public class LoginView extends HBox {
         Region above = new Region(), below = new Region();     // equal space above and below keeps the slide centred
         HBox dots = new HBox(8);
         int index = -1;
-        Timeline timer = new Timeline(new KeyFrame(Duration.seconds(6), e -> show((index + 1) % 4)));
+        // Waits 6 seconds, moves on, then starts waiting again. A one-off pause never "catches up" with
+        // missed slides after the screen has been asleep (a repeating Timeline does, hundreds at once).
+        PauseTransition timer = new PauseTransition(Duration.seconds(6));
+        static final java.util.Map<String, Image> PHOTOS = new java.util.HashMap<>();   // each photo is loaded once
 
         Slideshow() {
             getStyleClass().add("slideshow");
@@ -227,7 +230,7 @@ public class LoginView extends HBox {
             clip.heightProperty().bind(heightProperty());
             setClip(clip);
 
-            timer.setCycleCount(Animation.INDEFINITE);
+            timer.setOnFinished(e -> { show((index + 1) % slides.size()); timer.playFromStart(); });
             setOnMouseEntered(e -> timer.pause());
             setOnMouseExited(e -> { if (!UI.calm()) timer.play(); });
             sceneProperty().addListener((o, a, s) -> { if (s == null) timer.stop(); });   // stop after login
@@ -252,7 +255,7 @@ public class LoginView extends HBox {
             VBox.setVgrow(above, Priority.ALWAYS);
             holder.setMinHeight(0);
 
-            Region photo = url == null ? new Region() : new Photo(new Image(url.toExternalForm()), s.focus());
+            Region photo = url == null ? new Region() : new Photo(PHOTOS.computeIfAbsent(s.photo(), k -> new Image(url.toExternalForm())), s.focus());
 
             // A calm cross-fade: the new slide fades in over the old one
             fadeIn(photos, photo, 700);
@@ -288,13 +291,16 @@ public class LoginView extends HBox {
             }
         }
 
-                static Region spacer(double h) {
+        static Region spacer(double h) {
             Region r = new Region();
             r.setMinHeight(h);
             return r;
         }
 
         static void fadeIn(StackPane layer, Node next, int ms) {
+            // Only the slide on top stays behind the new one; anything older is dropped straight away
+            int n = layer.getChildren().size();
+            if (n > 1) layer.getChildren().remove(0, n - 1);
             List<Node> old = List.copyOf(layer.getChildren());
             layer.getChildren().add(next);
             if (UI.calm() || old.isEmpty()) { layer.getChildren().removeAll(old); return; }

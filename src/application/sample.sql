@@ -1,7 +1,5 @@
 -- Sample records, loaded only the first time the database is created.
 -- Visit and bill dates are relative to today so the dashboard and reports always have data to show.
-USE mediconnect;
-
 INSERT INTO Staff (StaffID, StaffName, Password, Role) VALUES ('S002', 'Reception Desk', SHA2(CONCAT('S002', ':', 'welcome1'), 256), 'Receptionist');
 
 INSERT INTO Doctor VALUES
