@@ -143,6 +143,9 @@
 .combo-box-popup .list-cell:hover { -fx-background-color: -c-surface-2; }
 .combo-box-popup .list-cell:selected { -fx-background-color: -c-primary-soft; -fx-text-fill: -c-primary-text; }
 .with-icon { -fx-padding: 8 11 8 35; }
+.icon-field > .icon { -fx-background-color: -c-text-3; }
+.icon-field:focus-within > .icon { -fx-background-color: -c-primary; }
+.field:focus-within > .caption { -fx-text-fill: -c-primary-text; }
 .text-field.locked { -fx-background-color: -c-surface-2; -fx-text-fill: -c-text-2; }
 .eye { -fx-background-color: transparent; -fx-border-color: transparent; -fx-padding: 6; }
 .eye .icon { -fx-background-color: -c-text-3; }

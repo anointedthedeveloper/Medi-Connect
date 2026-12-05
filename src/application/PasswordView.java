@@ -15,6 +15,8 @@ public class PasswordView extends GridPane {
     Label message = new Label(" "), strengthText = UI.label("", "strength-text");
     HBox strength = new HBox(6);
     VBox rules = new VBox(12);
+    int shown;                        // strength level last shown, so only newly lit segments animate
+    boolean[] met = new boolean[5];
 
     PasswordView() {
         // ----- The form -----
@@ -43,9 +45,11 @@ public class PasswordView extends GridPane {
         clear.setOnAction(e -> { current.clear(); fresh.clear(); again.clear(); message.setVisible(false); });
         change.setDefaultButton(true);
 
+        VBox newField = new VBox(8, UI.label("New password", "caption"), UI.withIcon(fresh, "lock"), strengthRow);
+        newField.getStyleClass().add("field");
         VBox form = new VBox(20,
                 UI.field("Current password", UI.withIcon(current, "lock")),
-                new VBox(8, UI.label("New password", "caption"), UI.withIcon(fresh, "lock"), strengthRow),
+                newField,
                 UI.field("Type the new password again", UI.withIcon(again, "lock")),
                 message, new HBox(10, change, clear));
 
@@ -101,14 +105,21 @@ public class PasswordView extends GridPane {
             Node seg = strength.getChildren().get(i);
             seg.getStyleClass().removeAll("level-1", "level-2", "level-3", "level-4");
             if (i < score) seg.getStyleClass().add("level-" + score);
+            if (i >= shown && i < score) Motion.pop(seg);         // a newly lit segment pops in
         }
+        if (score != shown && score > 0) Motion.pop(strengthText);
+        shown = score;
         strengthText.setText(names[score]);
-        rules.getChildren().setAll(
-                rule("6 to 30 characters", pw.length() >= 6 && pw.length() <= 30),
-                rule("At least one letter", pw.matches(".*[A-Za-z].*")),
-                rule("At least one number", pw.matches(".*\\d.*")),
-                rule("Both new passwords match", !pw.isEmpty() && pw.equals(again.getText())),
-                rule("Different from the current one", !pw.isEmpty() && !pw.equals(current.getText())));
+        String[] texts = {"6 to 30 characters", "At least one letter", "At least one number", "Both new passwords match", "Different from the current one"};
+        boolean[] now = {pw.length() >= 6 && pw.length() <= 30, pw.matches(".*[A-Za-z].*"), pw.matches(".*\\d.*"),
+                !pw.isEmpty() && pw.equals(again.getText()), !pw.isEmpty() && !pw.equals(current.getText())};
+        rules.getChildren().clear();
+        for (int i = 0; i < texts.length; i++) {
+            HBox r = rule(texts[i], now[i]);
+            rules.getChildren().add(r);
+            if (now[i] && !met[i]) Motion.bounce(r.getChildren().get(0), 1.6, 300);   // the tick springs in
+        }
+        met = now;
     }
 
     static HBox rule(String text, boolean met) {

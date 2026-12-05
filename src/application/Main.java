@@ -96,6 +96,7 @@ public class Main extends Application {
         window.getIcons().addAll(UI.logo(16), UI.logo(32), UI.logo(48), UI.logo(128));
         window.setTitle("MediConnect");
         window.setScene(scene);
+        Motion.focusGlow(scene);
         window.setMinWidth(780);
         window.setMinHeight(560);
         // Open maximised. Un-maximising gives a normal window in the middle of the screen

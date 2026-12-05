@@ -145,7 +145,10 @@ public class UI {
         StackPane.setMargin(i, new Insets(0, 0, 0, 12));
         i.setMouseTransparent(true);
         field.getStyleClass().add("with-icon");
-        return new StackPane(field, i);
+        Motion.liveIcon(field, i);
+        StackPane box = new StackPane(field, i);
+        box.getStyleClass().add("icon-field");              // the icon turns teal while the field has the focus
+        return box;
     }
 
     static TextField search(String prompt) {
@@ -198,7 +201,9 @@ public class UI {
 
     // A small caption above an input
     static VBox field(String caption, Node input) {
-        return new VBox(5, label(caption, "caption"), input);
+        VBox v = new VBox(5, label(caption, "caption"), input);
+        v.getStyleClass().add("field");                      // the caption turns teal while its input has the focus
+        return v;
     }
 
     // Empty space that stretches

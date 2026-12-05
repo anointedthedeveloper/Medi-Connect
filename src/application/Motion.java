@@ -109,6 +109,54 @@ public class Motion {
         f.play();
     }
 
+    // ----- Fields -----
+
+    // A soft teal glow grows around whichever input has the focus, and fades when it leaves.
+    // Set once on the window's scene, so every text box, drop-down and date picker gets it.
+    static void focusGlow(Scene scene) {
+        scene.focusOwnerProperty().addListener((o, was, now) -> { glow(input(was), false); glow(input(now), true); });
+    }
+
+    // The input a focused node belongs to (the editor inside a drop-down counts as the drop-down)
+    static Control input(Node n) {
+        for (Node p = n; p != null; p = p.getParent())
+            if (p instanceof ComboBoxBase<?> b) return b;
+        return n instanceof TextInputControl t ? t : null;
+    }
+
+    static void glow(Control c, boolean on) {
+        if (c == null) return;
+        if (UI.calm()) { c.setEffect(null); return; }
+        javafx.scene.effect.DropShadow d = c.getEffect() instanceof javafx.scene.effect.DropShadow e ? e : new javafx.scene.effect.DropShadow(0, javafx.scene.paint.Color.TRANSPARENT);
+        d.setColor(javafx.scene.paint.Color.web(UI.dark() ? "#3ec3cf" : "#177e89", 0.38));
+        d.setSpread(0.35);
+        c.setEffect(d);
+        Timeline t = new Timeline(new KeyFrame(Duration.millis(on ? 200 : 160), new KeyValue(d.radiusProperty(), on ? 9 : 0, EASE_OUT)));
+        if (!on) t.setOnFinished(e -> { if (c.getEffect() == d && !c.isFocused() && !c.isFocusWithin()) c.setEffect(null); });
+        t.play();
+    }
+
+    // The icon inside a field springs up a little when the field is entered,
+    // and gives a tiny tap with every key typed
+    static void liveIcon(TextField field, Node icon) {
+        field.focusedProperty().addListener((o, a, on) -> { if (on) bounce(icon, 1.22, 240); });
+        field.textProperty().addListener((o, a, b) -> { if (field.isFocused() && b.length() > a.length()) bounce(icon, 1.12, 130); });
+    }
+
+    static void bounce(Node n, double to, int ms) {
+        if (UI.calm()) return;
+        ScaleTransition s = (ScaleTransition) n.getProperties().computeIfAbsent("bounce", k -> new ScaleTransition());
+        s.stop();
+        s.setNode(n);
+        s.setDuration(Duration.millis(ms));
+        s.setFromX(to);
+        s.setFromY(to);
+        s.setToX(1);
+        s.setToY(1);
+        s.setInterpolator(EASE_OUT);
+        s.play();
+    }
+
     // ----- Skeletons: the page's shape in grey while its data loads -----
 
     static Region bone(double w, double h) {

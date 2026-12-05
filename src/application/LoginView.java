@@ -43,6 +43,7 @@ public class LoginView extends HBox {
         StackPane.setMargin(eye, new Insets(0, 6, 0, 0));
         show(passwordBox.getChildren().get(1), false);
         eye.selectedProperty().addListener((o, a, on) -> {
+            Motion.bounce(eye.getGraphic(), 1.25, 220);
             show(passwordBox.getChildren().get(0), !on);
             show(passwordBox.getChildren().get(1), on);
         });
@@ -78,9 +79,11 @@ public class LoginView extends HBox {
         Label subtitle = UI.label("Sign in with your staff ID to open MediConnect.", "login-subtitle");
         subtitle.setWrapText(true);
         VBox heading = new VBox(8, UI.label("Welcome back", "login-title"), subtitle);
+        VBox passwordField = new VBox(6, UI.label("Password", "caption"), passwordBox, caps);
+        passwordField.getStyleClass().add("field");
         fields = new VBox(18,
                 UI.field("Staff ID", UI.withIcon(id, "person")),
-                new VBox(6, UI.label("Password", "caption"), passwordBox, caps),
+                passwordField,
                 options);
         HBox note = new HBox(10, UI.icon("shield", 16), wrapped("Accounts are created by an administrator. "
                 + "Your password is never stored on this computer."));
@@ -121,7 +124,9 @@ public class LoginView extends HBox {
 
     void checkCaps() {
         boolean typing = password.isFocused() || visiblePassword.isFocused();
-        caps.setVisible(typing && Platform.isKeyLocked(KeyCode.CAPS).orElse(false));
+        boolean on = typing && Platform.isKeyLocked(KeyCode.CAPS).orElse(false);
+        if (on && !caps.isVisible()) Motion.pop(caps);
+        caps.setVisible(on);
     }
 
     static void show(Node n, boolean on) {
