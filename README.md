@@ -39,8 +39,8 @@ Also included:
 
 ## Design
 
-- [docs/MediConnect-UI-UX.pdf](docs/MediConnect-UI-UX.pdf): the UI/UX document: principles, colours, type, rough wireframes with review notes, the target designs (including the loader, empty, message and confirm states), screenshots of the built app, small windows and user flows.
-- [Figma file](https://www.figma.com/design/6jbTTUgFcWmA4QtAwih7sG): colour variables (light and dark), text styles and building blocks; hand-drawn wireframes with review notes; editable designs of the main screens and states (the target, not a copy of the app); and screenshots of the built app.
+- [docs/MediConnect-UI-UX.pdf](docs/MediConnect-UI-UX.pdf): the UI/UX document: principles, colours, type, rough wireframes with review notes, the target designs (including the loader, empty, message and confirm states), screenshots of the built app, small windows, motion and skeleton loading (rules, timings and frames captured mid-animation) and user flows.
+- [Figma file](https://www.figma.com/design/6jbTTUgFcWmA4QtAwih7sG): colour variables (light and dark), text styles and building blocks; hand-drawn wireframes with review notes; editable designs of the main screens and states (the target, not a copy of the app); a Motion and loading row (a skeleton version of Patients, a Field component with Idle, Focused, Typing and Error states, a skeleton bar component and a timing spec); and screenshots of the built app, including frames of every animation.
 
 ## Tech
 
