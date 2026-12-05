@@ -138,6 +138,7 @@ public class PasswordView extends GridPane {
             message.setText("Password changed. Use the new one next time you sign in.");
             message.getStyleClass().setAll("label", "alert-good");
             message.setVisible(true);
+            Motion.pop(message);
         }, e -> fail("Could not change the password: " + e.getMessage()));
     }
 
@@ -145,5 +146,7 @@ public class PasswordView extends GridPane {
         message.setText(text);
         message.getStyleClass().setAll("label", "alert-bad");
         message.setVisible(true);
+        Motion.pop(message);
+        Motion.shake(message);
     }
 }

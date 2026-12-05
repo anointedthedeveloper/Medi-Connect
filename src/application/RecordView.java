@@ -4,6 +4,7 @@ import java.math.BigDecimal;
 import java.sql.*;
 import java.time.LocalDate;
 import java.util.*;
+import java.util.concurrent.Callable;
 import javafx.collections.*;
 import javafx.collections.transformation.*;
 import javafx.geometry.*;
@@ -295,7 +296,8 @@ public class RecordView extends BorderPane {
 
     // Reloads the records (and the lists of any lookup fields), then runs after (if given)
     void refresh(Runnable after) {
-        UI.async("Loading " + title.toLowerCase() + "...", () -> {
+        // The first load shows skeleton rows; reloads after a save show the spinner
+        Callable<Loaded> work = () -> {
             Map<String, List<String>> lookups = new HashMap<>();
             for (Field f : fields) {
                 if (!f.kind().equals("lookup")) continue;
@@ -304,7 +306,8 @@ public class RecordView extends BorderPane {
                 lookups.put(f.column(), items);
             }
             return new Loaded(lookups, DB.query(select));
-        }, loaded -> {
+        };
+        java.util.function.Consumer<Loaded> done = loaded -> {
             loaded.lookups().forEach((column, items) -> {
                 @SuppressWarnings("unchecked")
                 ComboBox<String> box = (ComboBox<String>) inputs.get(column);
@@ -327,7 +330,10 @@ public class RecordView extends BorderPane {
             UI.fit(list);
             showCount();
             if (after != null) after.run();
-        }, e -> fail("Could not load records: " + e.getMessage()));
+        };
+        java.util.function.Consumer<Throwable> failed = e -> fail("Could not load records: " + e.getMessage());
+        if (columns.length == 0) UI.load(work, done, failed);
+        else UI.async("Loading " + title.toLowerCase() + "...", work, done, failed);
     }
 
     // Adds a row of filter drop-downs between the list's title and the table
@@ -390,12 +396,15 @@ public class RecordView extends BorderPane {
         message.setText(text);
         message.getStyleClass().setAll("label", "alert-good");
         message.setVisible(true);
+        Motion.pop(message);
     }
 
     void fail(String text) {
         message.setText(text);
         message.getStyleClass().setAll("label", "alert-bad");
         message.setVisible(true);
+        Motion.pop(message);
+        Motion.shake(message);
     }
 
     void hideMessage() {

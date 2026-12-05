@@ -24,6 +24,7 @@ public class LoginView extends HBox {
     CheckBox remember = new CheckBox("Remember my staff ID");
     HBox caps = new HBox(6, UI.icon("warning", 14), UI.label("Caps Lock is on", "caps-text"));
     int failed;
+    VBox fields;
 
     LoginView() {
         Slideshow slides = new Slideshow();
@@ -77,7 +78,7 @@ public class LoginView extends HBox {
         Label subtitle = UI.label("Sign in with your staff ID to open MediConnect.", "login-subtitle");
         subtitle.setWrapText(true);
         VBox heading = new VBox(8, UI.label("Welcome back", "login-title"), subtitle);
-        VBox fields = new VBox(18,
+        fields = new VBox(18,
                 UI.field("Staff ID", UI.withIcon(id, "person")),
                 new VBox(6, UI.label("Password", "caption"), passwordBox, caps),
                 options);
@@ -98,6 +99,7 @@ public class LoginView extends HBox {
         HBox.setHgrow(right, Priority.ALWAYS);
 
         getChildren().addAll(slides, right);
+        Motion.stagger(form.getChildren(), 120, 70, 0, 16);      // the form settles in, piece by piece
 
         // Responsive: the slideshow takes half the width, and is hidden below 960 px
         widthProperty().addListener((o, a, w) -> {
@@ -108,6 +110,7 @@ public class LoginView extends HBox {
             slides.setPrefWidth(w.doubleValue() * 0.5);
         });
         Platform.runLater(() -> (id.getText().isEmpty() ? id : password).requestFocus());
+        message.textProperty().addListener((o, a, t) -> { if (!t.isEmpty()) Motion.pop(message); });
     }
 
     static Label wrapped(String text) {
@@ -151,6 +154,7 @@ public class LoginView extends HBox {
                 }
                 failed++;
                 password.clear();
+                Motion.shake(fields);
                 if (failed >= 3) lock();
                 else message.setText("Wrong staff ID or password. " + (3 - failed) + (failed == 2 ? " try" : " tries") + " left.");
             },

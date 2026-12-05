@@ -87,6 +87,7 @@ public class SettingsView extends BorderPane {
         };
         VBox head = new VBox(4, UI.label(name, "panel-title"), UI.label(hint, "muted"));
         content.getChildren().setAll(head, body);
+        Motion.enter(body, 40, 0, 10);
     }
 
     // ----- The pages -----

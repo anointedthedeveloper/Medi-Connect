@@ -121,13 +121,14 @@ public class BillingView extends BorderPane {
 
     // Reloads the patient list and all bills, then runs after (if given)
     void load(Runnable after) {
-        UI.async("Loading bills...", () -> {
+        java.util.concurrent.Callable<Object[]> work = () -> {
             List<String> names = new ArrayList<>();
             for (String[] r : DB.query("SELECT PatientID, Name FROM Patient ORDER BY Name").rows()) names.add(r[0] + " - " + r[1]);
             DB.Result r = DB.query("SELECT b.BillID, DATE_FORMAT(b.BillDate, '%Y-%m-%d %H:%i') AS BillDate, b.PatientID, p.Name AS Patient, "
                     + "b.BillAmount, b.ModeOfPayment FROM Bill b JOIN Patient p ON p.PatientID = b.PatientID ORDER BY b.BillID DESC");
             return new Object[]{names, r};
-        }, res -> {
+        };
+        java.util.function.Consumer<Object[]> done = res -> {
             @SuppressWarnings("unchecked")
             List<String> names = (List<String>) res[0];
             DB.Result r = (DB.Result) res[1];
@@ -141,7 +142,10 @@ public class BillingView extends BorderPane {
             filters.setColumns(r.columns());
             UI.fit(bills);
             if (after != null) after.run();
-        }, e -> fail("Could not load bills: " + e.getMessage()));
+        };
+        java.util.function.Consumer<Throwable> failed = e -> fail("Could not load bills: " + e.getMessage());
+        if (bills.getColumns().isEmpty()) UI.load(work, done, failed);      // first time: skeleton rows
+        else UI.async("Loading bills...", work, done, failed);
     }
 
     String patientId() {

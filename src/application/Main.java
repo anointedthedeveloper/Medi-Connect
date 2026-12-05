@@ -1,6 +1,6 @@
 package application;
 
-import javafx.animation.PauseTransition;
+import javafx.animation.FadeTransition;
 import javafx.application.*;
 import javafx.geometry.*;
 import javafx.scene.*;
@@ -28,8 +28,8 @@ public class Main extends Application {
     static Button menu = new Button();            // the three-line button that folds the sidebar
     static Button mode = new Button();            // sun / moon: light or dark theme
     static Runnable onMenu;                       // set by the dashboard
-    static int busy;                             // how many background jobs are running
-    static PauseTransition fadeIn = new PauseTransition(Duration.millis(180));
+    static int busy, spinning;                   // background jobs running, and how many of them show the spinner
+    static FadeTransition fadeIn;               // the spinner fades in, and only if a job takes a moment
 
     @Override
     public void start(Stage window) {
@@ -76,7 +76,10 @@ public class Main extends Application {
         loader = new StackPane(box);
         loader.getStyleClass().add("loader");
         loader.setVisible(false);
-        fadeIn.setOnFinished(e -> loader.setOpacity(1));
+        fadeIn = new FadeTransition(Duration.millis(200), loader);
+        fadeIn.setFromValue(0);
+        fadeIn.setToValue(1);
+        fadeIn.setDelay(Duration.millis(180));
 
         // The title bar floats over the top of the screen. After sign-in the screen starts below it;
         // on the login screen the photo and the form run up under a see-through bar.
@@ -134,6 +137,7 @@ public class Main extends Application {
     // Swaps the whole window to another screen (login, dashboard)
     static void show(Parent screen) {
         content.getChildren().set(0, screen);
+        if (!(screen instanceof LoginView)) Motion.enter(screen, 0, 0, 0);   // the dashboard fades in after sign-in
         boolean login = screen instanceof LoginView;
         menu.setVisible(!login);
         StackPane.setMargin(content, login ? Insets.EMPTY : new Insets(44, 0, 0, 0));
@@ -186,20 +190,23 @@ public class Main extends Application {
         brand.setVisible(width > 120);
     }
 
+    // message null: a quiet job (a page's first load) that shows skeleton shapes instead of the spinner
     static void busy(String message) {
-        if (loader == null) return;
+        busy++;
+        if (loader == null || message == null) return;
         loaderText.setText(message);
-        if (busy++ == 0) {
+        if (spinning++ == 0) {
             loader.setOpacity(0);
             loader.setVisible(true);
             fadeIn.playFromStart();
         }
     }
 
-    static void done() {
-        if (loader == null) return;
+    static void done(boolean quiet) {
         busy = Math.max(0, busy - 1);
-        if (busy == 0) {
+        if (loader == null || quiet) return;
+        spinning = Math.max(0, spinning - 1);
+        if (spinning == 0) {
             fadeIn.stop();
             loader.setVisible(false);
         }

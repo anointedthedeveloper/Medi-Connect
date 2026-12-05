@@ -61,6 +61,7 @@ public class Dashboard extends BorderPane {
 
         setLeft(side);
         open("Home");
+        Motion.stagger(side.getChildren(), 60, 35, -14, 0);    // the menu slides in, item by item
     }
 
     static boolean admin() {
@@ -127,6 +128,7 @@ public class Dashboard extends BorderPane {
         };
         page.getStyleClass().add("page");
         setCenter(page);
+        if (!name.equals("Home")) Motion.enter(page);          // Home brings its cards in one by one instead
     }
 
     // ---------- Home ----------
@@ -154,7 +156,9 @@ public class Dashboard extends BorderPane {
         Label[] values = new Label[stats.length];
         FlowPane tiles = new FlowPane(16, 16);
         for (int i = 0; i < stats.length; i++) {
-            values[i] = UI.label("-", "stat-value");
+            values[i] = UI.label("", "stat-value");
+            values[i].setGraphic(Motion.bone(i < 3 ? 56 : 110, 30));     // grey until the figure arrives
+            Motion.pulse(values[i].getGraphic());
             HBox top = new HBox(UI.label(stats[i][0], "stat-caption"), UI.grow(), UI.badge(stats[i][1], 38));
             top.setAlignment(Pos.CENTER_LEFT);
             VBox t = new VBox(6, top, values[i], UI.label(stats[i][2], "muted"));
@@ -171,7 +175,14 @@ public class Dashboard extends BorderPane {
         TableView<String[]> recent = UI.table();
         VBox visitsCard = UI.card(cardTitle("Latest visits", "The ten most recent patient visits"), recent);
         VBox.setVgrow(recent, Priority.ALWAYS);
-        VBox bars = new VBox(14);
+        VBox bars = new VBox(14), bones = new VBox(18);
+        for (int i = 0; i < 5; i++) {                               // grey bars until the figures arrive
+            Region track = Motion.bone(200, 8);
+            track.setMaxWidth(Double.MAX_VALUE);
+            bones.getChildren().add(new VBox(8, new HBox(Motion.bone(90 + i * 13 % 50, 12), UI.grow(), Motion.bone(46, 12)), track));
+        }
+        Motion.pulse(bones);
+        bars.getChildren().add(bones);
         VBox deptCard = UI.card(cardTitle("Busiest departments", "Visits in the last 30 days"), bars);
         deptCard.setPrefWidth(360);
         deptCard.setMinWidth(300);
@@ -182,6 +193,9 @@ public class Dashboard extends BorderPane {
         VBox page = new VBox(20, head, tiles, lower);
         page.setPadding(new Insets(26, 28, 28, 28));
         page.getStyleClass().add("home");
+        Motion.enter(head);
+        Motion.stagger(tiles.getChildren(), 60, 50, 0, 18);
+        Motion.enter(lower, 320, 0, 18);
 
         // Responsive: the two lower cards stack on narrow windows
         page.widthProperty().addListener((o, a, w) -> {
@@ -202,7 +216,7 @@ public class Dashboard extends BorderPane {
             }
         });
 
-        UI.async("Loading today's figures...", () -> {
+        UI.load(() -> {
             List<String> v = List.of(
                 DB.value("SELECT COUNT(*) FROM Doctor"),
                 DB.value("SELECT COUNT(*) FROM Patient"),
@@ -218,12 +232,17 @@ public class Dashboard extends BorderPane {
         }, res -> {
             @SuppressWarnings("unchecked")
             List<String> v = (List<String>) res[0];
-            for (int i = 0; i < values.length; i++) values[i].setText(v.get(i));
+            for (int i = 0; i < values.length; i++) {
+                values[i].setGraphic(null);
+                Motion.countUp(values[i], v.get(i));
+            }
             UI.show(recent, (DB.Result) res[1]);
+            bars.getChildren().clear();
             List<String[]> rows = ((DB.Result) res[2]).rows();
             double max = rows.isEmpty() ? 1 : Double.parseDouble(rows.get(0)[1]);
             for (String[] row : rows) {
-                ProgressBar bar = new ProgressBar(Double.parseDouble(row[1]) / max);
+                ProgressBar bar = new ProgressBar();
+                Motion.fill(bar, Double.parseDouble(row[1]) / max, bars.getChildren().size() * 70);
                 bar.setMaxWidth(Double.MAX_VALUE);
                 bar.getStyleClass().add("meter");
                 HBox line = new HBox(UI.label(row[0], "mock-strong"), UI.grow(), UI.label(row[1] + (row[1].equals("1") ? " visit" : " visits"), "muted"));

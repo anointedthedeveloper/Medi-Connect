@@ -28,6 +28,7 @@ public class UI {
 
     // Light or dark: the stylesheet swaps every colour when the root has the "dark" style class
     static void setDark(boolean on) {
+        if (Main.root.getCenter() instanceof StackPane frame) Motion.crossfade(frame);
         prefs.putBoolean("dark", on);
         theme(Main.root);
         Main.themeButton();
@@ -52,15 +53,29 @@ public class UI {
     // Runs work in the background with the loading spinner showing,
     // then calls done (or failed) back on the JavaFX thread.
     static <T> void async(String message, Callable<T> work, Consumer<T> done, Consumer<Throwable> failed) {
+        run(message, 0, work, done, failed);
+    }
+
+    // The first load of a page: no spinner, because the page shows grey skeleton shapes instead.
+    // They stay at least a moment, so the page settles in rather than flickering.
+    static <T> void load(Callable<T> work, Consumer<T> done, Consumer<Throwable> failed) {
+        run(null, calm() ? 0 : 450, work, done, failed);
+    }
+
+    static <T> void run(String message, long atLeast, Callable<T> work, Consumer<T> done, Consumer<Throwable> failed) {
         Main.busy(message);
+        long start = System.currentTimeMillis();
         Task<T> task = new Task<>() {
             @Override
             protected T call() throws Exception {
-                return work.call();
+                T value = work.call();
+                long wait = atLeast - (System.currentTimeMillis() - start);
+                if (wait > 0) Thread.sleep(wait);
+                return value;
             }
         };
-        task.setOnSucceeded(e -> { Main.done(); done.accept(task.getValue()); });
-        task.setOnFailed(e -> { Main.done(); failed.accept(task.getException()); });
+        task.setOnSucceeded(e -> { Main.done(message == null); done.accept(task.getValue()); });
+        task.setOnFailed(e -> { Main.done(message == null); failed.accept(task.getException()); });
         worker.execute(task);
     }
 
@@ -199,11 +214,25 @@ public class UI {
     static TableView<String[]> table() {
         TableView<String[]> t = new TableView<>();
         t.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_ALL_COLUMNS);
-        VBox empty = new VBox(8, badge("search", 44), label("Nothing to show yet", "muted"));
-        empty.setAlignment(Pos.CENTER);
-        t.setPlaceholder(empty);
+        loading(t);
         t.widthProperty().addListener((o, a, w) -> fit(t));
         return t;
+    }
+
+    // While rows are on their way the empty table shows skeleton rows...
+    static void loading(TableView<String[]> t) {
+        t.getItems().clear();
+        t.setPlaceholder(Motion.tableBones(8));
+    }
+
+    // ...and once they have arrived, a friendly "nothing here" if there are none
+    static void ready(TableView<String[]> t) {
+        if (t.getPlaceholder() instanceof VBox v && v.getStyleClass().contains("skeleton-table")) {
+            VBox empty = new VBox(8, badge("search", 44), label("Nothing to show yet", "muted"));
+            empty.setAlignment(Pos.CENTER);
+            t.setPlaceholder(empty);
+            Motion.pop(empty);
+        }
     }
 
     // One table column per database column. Each row is a String[].
@@ -222,6 +251,7 @@ public class UI {
     // Sizes each column to its content. If everything fits, the columns share the spare space;
     // if not, the table scrolls sideways instead of squeezing the text.
     static void fit(TableView<String[]> t) {
+        if (!t.getColumns().isEmpty()) ready(t);       // columns are only made once data has loaded
         double total = 0;
         for (int i = 0; i < t.getColumns().size(); i++) {
             TableColumn<String[], ?> c = t.getColumns().get(i);

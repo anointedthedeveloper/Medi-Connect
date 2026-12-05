@@ -274,6 +274,11 @@
 .loader { -fx-background-color: transparent; }
 .loader-card { -fx-background-color: -c-surface; -fx-border-color: -c-border; -fx-background-radius: 10; -fx-border-radius: 10; -fx-padding: 20 28; }
 .loader .label { -fx-text-fill: -c-text-2; }
+
+/* Skeletons: grey shapes where the data will appear, pulsing softly while a page loads */
+.skeleton { -fx-background-color: -c-border; -fx-background-radius: 6; }
+.root.dark .skeleton { -fx-background-color: -c-border-strong; }
+.skeleton-table .skeleton { -fx-background-radius: 4; }
 .progress-indicator { -fx-progress-color: -c-primary; }
 
 /* ---------- Dialogs and receipt ---------- */

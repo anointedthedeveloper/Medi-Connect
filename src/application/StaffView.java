@@ -88,13 +88,17 @@ public class StaffView extends BorderPane {
     }
 
     void load(Runnable after) {
-        UI.async("Loading staff...", () -> DB.query("SELECT StaffID, StaffName AS Name, Role FROM Staff ORDER BY StaffID"), r -> {
+        java.util.concurrent.Callable<DB.Result> work = () -> DB.query("SELECT StaffID, StaffName AS Name, Role FROM Staff ORDER BY StaffID");
+        java.util.function.Consumer<DB.Result> done = r -> {
             if (list.getColumns().isEmpty()) UI.columns(list, r.columns());
             all.setAll(r.rows());
             filters.setColumns(r.columns());
             UI.fit(list);
             if (after != null) after.run();
-        }, e -> fail("Could not load staff: " + e.getMessage()));
+        };
+        java.util.function.Consumer<Throwable> failed = e -> fail("Could not load staff: " + e.getMessage());
+        if (list.getColumns().isEmpty()) UI.load(work, done, failed);       // first time: skeleton rows
+        else UI.async("Loading staff...", work, done, failed);
     }
 
     // A row was clicked: reset password / delete mode

@@ -30,7 +30,8 @@ Also included:
 - **Folding sidebar:** the menu button folds the sidebar to icons (with tooltips) and opens it again.
 - **Staff accounts (administrator only):** create sign-ins for new staff with a role, change a role, reset a password, delete an account. S001 and your own account are protected.
 - **Card layout with icons:** sidebar icons, a home page with figures and a busiest-departments chart, list and form cards, a segmented payment picker and a printable receipt with a green header.
-- **Loading spinner:** all database work runs on a background thread, so the window never freezes. A spinner shows if a job takes a moment.
+- **Loading spinner:** all database work runs on a background thread, so the window never freezes. When a page first opens it shows grey skeleton shapes (the outline of its table, figures and bars) that pulse until the data arrives. Saving and deleting show a spinner if they take a moment.
+- **Animations:** pages fade and rise in, the Home cards come in one by one, figures count up and department bars fill, the sidebar slides in after sign-in, messages pop in, wrong input shakes, and switching light/dark cross-fades. *Settings → Appearance → Reduce motion* turns all of it off.
 - **Responsive layout:** forms move under the lists on narrow windows, home tiles reflow, the sidebar slims down, and the login slideshow hides on small screens.
 - **Teal-blue and white theme** (trust, calm, clinical reliability; a teal-to-cyan gradient in the title bar and login): flat surfaces, thin borders, one accent colour for actions, little motion. A placeholder app icon (a white cross on teal) is drawn in code until the real logo is ready.
 - A search box on every list, column sorting (numbers sort as numbers), and tables that size columns to their content.
@@ -101,6 +102,7 @@ IDs follow the guide's `VARCHAR(4)` size and are generated automatically: `D001`
 | Class | What it does |
 |---|---|
 | `Main` | Entry point (`extends Application`). Shows the login, sets up the database in the background, owns the loading spinner, starts maximised |
+| `Motion` | The animations (enter, count up, fill, shake, pop, theme cross-fade) and the skeleton loading shapes |
 | `DB` | Every database call: connection, `query`, `update`, `insert`, `nextId`, password `hash`. Only `PreparedStatement` is used, so there is no SQL injection |
 | `UI` | Shared helpers: background work (`async`), icons, cards, page headers, tables, message boxes, money format, the app icon |
 | `LoginView` | Staff sign-in screen with the slideshow |

@@ -93,7 +93,7 @@ public class ReportsView extends BorderPane {
         setLeft(listCard);
         setCenter(right);
 
-        UI.async("Loading patients...", () -> {
+        UI.load(() -> {
             List<String> names = new ArrayList<>();
             for (String[] r : DB.query("SELECT PatientID, Name FROM Patient ORDER BY Name").rows()) names.add(r[0] + " - " + r[1]);
             return names;
@@ -130,16 +130,20 @@ public class ReportsView extends BorderPane {
             default -> new Object[0];
         };
         if (Arrays.asList(args).contains(null)) {
-            table.getItems().clear();
+            UI.loading(table);
+            UI.ready(table);
             summary.setText(r.input().equals("patient") ? "Pick a patient to see their history." : "Pick a date.");
             return;
         }
         if (r.input().equals("range") && from.getValue().isAfter(to.getValue())) {
-            table.getItems().clear();
+            UI.loading(table);
+            UI.ready(table);
             summary.setText("The From date must be on or before the To date.");
             return;
         }
-        UI.async("Running the report...", () -> DB.query(r.sql(), args), res -> {
+        UI.loading(table);                       // skeleton rows while the report runs
+        summary.setText("Running...");
+        UI.load(() -> DB.query(r.sql(), args), res -> {
             if (current() != r) return;          // another report was picked meanwhile
             UI.show(table, res);
             int n = res.rows().size();
